@@ -359,7 +359,7 @@ export default function HomePage() {
             </p>
             <div className={styles.merchBonus}>
               <strong>Qualifying purchases earn a separate, one-use Studio coupon.</strong>
-              <span>Desk mat: 1 month · Either hoodie: 3 months</span>
+              <span>Every item: 2 months · Zippered hoodie: 4 months</span>
             </div>
             <MarketingLink
               href="/merch"

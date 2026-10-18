@@ -12,7 +12,17 @@ import { isContentCraftOwnerEmail } from '@/lib/productVisibility';
 import {
   findMerchBonusForBuyer,
   normalizeFourthwallOrderNumber,
+  reserveMerchBonusForStackedCheckout,
 } from '@/lib/merchBonus.server';
+import {
+  decideStudioFirstMonthOffer,
+  isStudioFirstMonthOfferActive,
+  STUDIO_FIRST_MONTH_CAMPAIGN_ID,
+} from '@/lib/studioFirstMonthOffer';
+import {
+  getOrCreateStudioFirstMonthCoupon,
+  hasPriorStudioSubscription,
+} from '@/lib/studioFirstMonthOffer.server';
 
 const BASE_URL = process.env.NEXT_PUBLIC_URL || 'https://www.sixsmithgames.com';
 const FACEBOOK_PIXEL_ID = process.env.FACEBOOK_PIXEL_ID;
@@ -93,18 +103,59 @@ export async function POST(req: NextRequest) {
       }
     }
 
+    const checkoutStartedAt = new Date();
+    const verifiedEmail = email && primaryEmail?.verification?.status === 'verified'
+      ? email
+      : null;
+    const shouldCheckStudioOffer = planId === 'bundle'
+      && verifiedEmail !== null
+      && isStudioFirstMonthOfferActive(checkoutStartedAt);
+    const priorStudioSubscription = shouldCheckStudioOffer
+      ? await hasPriorStudioSubscription(stripe, verifiedEmail)
+      : true;
+    const studioOffer = decideStudioFirstMonthOffer({
+      planId,
+      at: checkoutStartedAt,
+      hasPriorStudioSubscription: priorStudioSubscription,
+      merchMonths: merchBonus?.months,
+    });
+    const studioOfferCoupon = studioOffer.campaignEligible
+      ? await getOrCreateStudioFirstMonthCoupon(
+          stripe,
+          studioOffer,
+          verifiedEmail!,
+          merchBonus?.promotionCode.id,
+        )
+      : null;
+    const checkoutDiscount = studioOfferCoupon
+      ? { coupon: studioOfferCoupon.id }
+      : merchBonus
+        ? { promotion_code: merchBonus.promotionCode.id }
+        : null;
+    const offerMetadata = studioOffer.campaignEligible
+      ? {
+          studioOfferCampaign: STUDIO_FIRST_MONTH_CAMPAIGN_ID,
+          studioOfferCampaignMonths: String(studioOffer.campaignMonths),
+          studioOfferMerchMonths: String(studioOffer.merchMonths),
+          studioOfferTotalFreeMonths: String(studioOffer.totalFreeMonths),
+          ...(merchBonus
+            ? { stackedMerchPromotionId: merchBonus.promotionCode.id }
+            : {}),
+        }
+      : {};
+
     const session = await stripe.checkout.sessions.create({
       mode: 'subscription',
       payment_method_types: ['card'],
+      payment_method_collection: 'always',
       line_items: [{ price: plan.stripePriceId, quantity: 1 }],
-      ...(merchBonus
-        ? { discounts: [{ promotion_code: merchBonus.promotionCode.id }] }
-        : {}),
+      ...(checkoutDiscount ? { discounts: [checkoutDiscount] } : {}),
       automatic_tax: { enabled: true },
       customer_email: email,
       metadata: {
         clerkUserId: userId,
         planId,
+        ...offerMetadata,
         ...(merchBonus
           ? {
               merchBonusOrder: merchBonus.orderNumber,
@@ -116,6 +167,7 @@ export async function POST(req: NextRequest) {
         metadata: {
           clerkUserId: userId,
           planId,
+          ...offerMetadata,
           ...(merchBonus
             ? {
                 merchBonusOrder: merchBonus.orderNumber,
@@ -127,6 +179,22 @@ export async function POST(req: NextRequest) {
       success_url: `${BASE_URL}/account?checkout=success`,
       cancel_url: `${BASE_URL}/pricing?checkout=cancelled`,
     });
+
+    if (studioOffer.campaignEligible && merchBonus) {
+      try {
+        await reserveMerchBonusForStackedCheckout(
+          stripe,
+          merchBonus,
+          session,
+          userId,
+        );
+      } catch (reservationError) {
+        if (session.status === 'open') {
+          await stripe.checkout.sessions.expire(session.id).catch(() => undefined);
+        }
+        throw reservationError;
+      }
+    }
 
     // Send Facebook InitiateCheckout event
     if (FACEBOOK_PIXEL_ID && FACEBOOK_ACCESS_TOKEN) {

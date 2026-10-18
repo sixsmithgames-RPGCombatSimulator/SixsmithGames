@@ -13,7 +13,10 @@ import { createHash, createHmac } from 'node:crypto';
 
 import Stripe from 'stripe';
 
-import { calculateFreeStudioMonths, getMerchProduct } from '@/lib/merchCatalog';
+import {
+  calculateFreeStudioMonths,
+  MERCH_BONUS_MONTHS_BY_SLUG,
+} from '@/lib/merchCatalog';
 import { PLANS } from '@/lib/subscription';
 
 const MAX_AUTOMATED_BONUS_MONTHS = 24;
@@ -55,7 +58,7 @@ function serializeMerchItems(order: FourthwallPaidOrder): string {
 
   for (const offer of order.offers) {
     const quantity = offer.variant.quantity;
-    if (!getMerchProduct(offer.slug) || !Number.isInteger(quantity) || quantity <= 0) {
+    if (!MERCH_BONUS_MONTHS_BY_SLUG[offer.slug] || !Number.isInteger(quantity) || quantity <= 0) {
       continue;
     }
     quantities.set(offer.slug, (quantities.get(offer.slug) ?? 0) + quantity);
@@ -227,6 +230,107 @@ export async function findMerchBonusForBuyer(
   }
 
   return { promotionCode, orderNumber, months };
+}
+
+/**
+ * Reserves one earned merchandise benefit while its stacked Checkout Session is open.
+ *
+ * The original code is disabled only after Stripe has created the replacement
+ * Session. An expired Session releases the reservation through the webhook.
+ */
+export async function reserveMerchBonusForStackedCheckout(
+  stripe: Stripe,
+  bonus: MerchBonusPromotion,
+  session: Stripe.Checkout.Session,
+  clerkUserId: string,
+): Promise<void> {
+  const promotion = await stripe.promotionCodes.retrieve(bonus.promotionCode.id);
+  const metadata = promotion.metadata ?? {};
+  if (
+    metadata.claim_status === 'reserved'
+    && metadata.reserved_checkout_session_id === session.id
+  ) {
+    return;
+  }
+  if (
+    metadata.claim_status !== 'available'
+    || !promotion.active
+    || promotion.times_redeemed > 0
+  ) {
+    throw new Error('The merchandise benefit is no longer available.');
+  }
+
+  await stripe.promotionCodes.update(promotion.id, {
+    active: false,
+    metadata: {
+      ...metadata,
+      claim_status: 'reserved',
+      reserved_checkout_session_id: session.id,
+      reserved_checkout_expires_at: String(session.expires_at),
+      reserved_by_clerk_user_id: clerkUserId,
+    },
+  });
+}
+
+/** Marks the reserved merchandise benefit consumed after stacked checkout succeeds. */
+export async function completeStackedMerchBonusCheckout(
+  stripe: Stripe,
+  promotionId: string,
+  sessionId: string,
+  subscriptionId: string,
+  clerkUserId: string,
+): Promise<void> {
+  const promotion = await stripe.promotionCodes.retrieve(promotionId);
+  const metadata = promotion.metadata ?? {};
+  if (metadata.claim_status === 'applied') return;
+  if (
+    metadata.claim_status !== 'reserved'
+    || metadata.reserved_checkout_session_id !== sessionId
+    || metadata.reserved_by_clerk_user_id !== clerkUserId
+  ) {
+    throw new Error('The stacked merchandise reservation does not match this checkout.');
+  }
+
+  await stripe.promotionCodes.update(promotion.id, {
+    active: false,
+    metadata: {
+      ...metadata,
+      claim_status: 'applied',
+      claimed_by_clerk_user_id: clerkUserId,
+      claimed_subscription_id: subscriptionId,
+      claimed_checkout_session_id: sessionId,
+      reserved_checkout_session_id: '',
+      reserved_checkout_expires_at: '',
+      reserved_by_clerk_user_id: '',
+    },
+  });
+}
+
+/** Restores an earned benefit when its stacked Checkout Session expires unused. */
+export async function releaseStackedMerchBonusReservation(
+  stripe: Stripe,
+  promotionId: string,
+  sessionId: string,
+): Promise<void> {
+  const promotion = await stripe.promotionCodes.retrieve(promotionId);
+  const metadata = promotion.metadata ?? {};
+  if (
+    metadata.claim_status !== 'reserved'
+    || metadata.reserved_checkout_session_id !== sessionId
+  ) {
+    return;
+  }
+
+  await stripe.promotionCodes.update(promotion.id, {
+    active: true,
+    metadata: {
+      ...metadata,
+      claim_status: 'available',
+      reserved_checkout_session_id: '',
+      reserved_checkout_expires_at: '',
+      reserved_by_clerk_user_id: '',
+    },
+  });
 }
 
 /**

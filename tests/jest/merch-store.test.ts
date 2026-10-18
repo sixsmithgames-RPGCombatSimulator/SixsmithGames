@@ -40,7 +40,7 @@ describe('Sixsmith Games merchandise catalog', () => {
       'From $60.00',
       '$34.00',
     ]);
-    expect(MERCH_PRODUCTS.map((product) => product.freeStudioMonths)).toEqual([3, 3, 1]);
+    expect(MERCH_PRODUCTS.map((product) => product.freeStudioMonths)).toEqual([2, 4, 2]);
     expect(MERCH_PRODUCTS[0]?.tableLine).toBe(
       'For cold convention halls, late night sessions, or when the monsters feel too real.',
     );
@@ -109,7 +109,9 @@ describe('merchandise commerce safeguards', () => {
       { slug: 'master-your-stories-full-zip-hoodie', quantity: 2 },
       { slug: 'gateway-wyrm-desk-mat', quantity: 3 },
       { slug: 'not-a-sixsmith-product', quantity: 99 },
-    ])).toBe(12);
+      { slug: 'signal-six-heavyweight-black-t-shirt', quantity: 1 },
+      { slug: 'fallen-titan-camp-throw-blanket', quantity: 1 },
+    ])).toBe(20);
   });
 
   it('creates merchandise bonuses only from signed paid-order notifications', () => {
@@ -136,9 +138,9 @@ describe('merchandise discovery', () => {
     const catalogSource = readProjectFile('lib/merchCatalog.ts');
     const pageSource = readProjectFile('app/merch/page.tsx');
 
-    expect(catalogSource).toContain('/e_trim:10/f_auto,q_auto,w_1400/v1785444317/');
+    expect(catalogSource).toContain('/e_trim:10/f_auto,q_auto,w_1400/v1789867900/');
     expect(catalogSource).toContain('/e_trim:10/f_auto,q_auto,w_1400/v1785444314/');
-    expect(catalogSource).toContain('/e_trim:10/f_auto,q_auto,w_1400/v1785499541/');
+    expect(catalogSource).toContain('/e_trim:10/f_auto,q_auto,w_1400/v1789867902/');
     expect(artworkSource).toContain('imageUrl');
     expect(pageSource).not.toContain('SESSION NOTES');
     expect(pageSource).not.toContain('ROLL FOR');
@@ -179,6 +181,6 @@ describe('merchandise discovery', () => {
     expect(homeSource).toContain('Gear for the game table.');
     expect(homeSource).toContain('href="/merch"');
     expect(homeSource).toContain('eventName="merch_collection_click"');
-    expect(homeSource).toContain('Desk mat: 1 month · Either hoodie: 3 months');
+    expect(homeSource).toContain('Every item: 2 months · Zippered hoodie: 4 months');
   });
 });

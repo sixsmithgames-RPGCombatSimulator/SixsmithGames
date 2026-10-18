@@ -8,6 +8,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
 import { clerkClient } from '@clerk/nextjs/server';
 import { sendFacebookEvents, buildUserData, generateEventId } from '@/lib/facebookConversions';
+import {
+  completeStackedMerchBonusCheckout,
+  releaseStackedMerchBonusReservation,
+} from '@/lib/merchBonus.server';
 
 const FACEBOOK_PIXEL_ID = process.env.FACEBOOK_PIXEL_ID;
 const FACEBOOK_ACCESS_TOKEN = process.env.FACEBOOK_ACCESS_TOKEN;
@@ -43,6 +47,14 @@ export async function POST(req: NextRequest) {
       case 'checkout.session.completed': {
         const session = event.data.object as Stripe.Checkout.Session;
         await handleCheckoutCompleted(stripe, session);
+        break;
+      }
+      case 'checkout.session.expired': {
+        const session = event.data.object as Stripe.Checkout.Session;
+        const promotionId = session.metadata?.stackedMerchPromotionId;
+        if (promotionId) {
+          await releaseStackedMerchBonusReservation(stripe, promotionId, session.id);
+        }
         break;
       }
       case 'customer.subscription.updated': {
@@ -91,6 +103,20 @@ async function handleCheckoutCompleted(
 
   const subscriptionId = session.subscription as string;
   let expiresAt: string | null = null;
+
+  const stackedMerchPromotionId = session.metadata?.stackedMerchPromotionId;
+  if (stackedMerchPromotionId) {
+    if (!subscriptionId) {
+      throw new Error('The stacked Studio checkout completed without a subscription.');
+    }
+    await completeStackedMerchBonusCheckout(
+      stripe,
+      stackedMerchPromotionId,
+      session.id,
+      subscriptionId,
+      clerkUserId,
+    );
+  }
 
   if (subscriptionId) {
     const sub = await stripe.subscriptions.retrieve(subscriptionId) as unknown as { current_period_end: number };

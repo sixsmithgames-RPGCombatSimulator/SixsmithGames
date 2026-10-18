@@ -16,7 +16,10 @@ import { getMerchProduct } from '@/lib/merchCatalog';
 import { buildPageMetadata } from '@/lib/metadata';
 import { formatMonthlyPrice, pricingCatalog } from '@/lib/pricingCatalog';
 import { createFaqSchema } from '@/lib/schema';
+import { isStudioFirstMonthOfferActive } from '@/lib/studioFirstMonthOffer';
 import styles from './pricing.module.css';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = buildPageMetadata({
   title: 'GameMaster Studio Pricing | Studio, GameMasterCraft, or VCS',
@@ -79,7 +82,7 @@ const plans = [
   },
 ];
 
-const hoodie = getMerchProduct('master-your-stories-hoodie');
+const hoodie = getMerchProduct('master-your-stories-full-zip-hoodie');
 
 const faq = [
   {
@@ -111,6 +114,8 @@ const faq = [
 
 /** Renders exact current checkout prices beside the decided post-offer rates. */
 export default function PricingPage() {
+  const studioFirstMonthActive = isStudioFirstMonthOfferActive();
+
   return (
     <div className={styles.page}>
       <StructuredDataScript data={createFaqSchema(faq)} />
@@ -154,6 +159,11 @@ export default function PricingPage() {
                 <p className={styles.priceLabel}>
                   Founding offer · 50% off
                 </p>
+                {plan.id === 'bundle' && studioFirstMonthActive ? (
+                  <p className={styles.priceLabel}>
+                    New Studio subscribers get the first month free through October 31.
+                  </p>
+                ) : null}
                 <p className={styles.description}>{plan.description}</p>
                 <ul>
                   {plan.features.map((feature) => (
@@ -172,6 +182,16 @@ export default function PricingPage() {
             the decided rates after the introductory offer and will not take
             effect without advance notice.
           </p>
+          {studioFirstMonthActive ? (
+            <p className={styles.finePrint}>
+              Start a new GameMaster Studio subscription by October 31, 2026 at
+              11:59 PM Eastern and the first month is $0.00. A payment method is
+              required. Earned, unused merchandise months stack after the
+              campaign month. Billing begins at $15.00 per month after all free
+              months are used unless canceled first. One campaign month per
+              customer. Other subscription promotions cannot be combined.
+            </p>
+          ) : null}
         </section>
 
         <section className={styles.hoodieSection} aria-labelledby="hoodie-offer-heading">
@@ -188,18 +208,18 @@ export default function PricingPage() {
             ) : null}
 
             <div className={styles.hoodieCopy}>
-              <p className={styles.eyebrow}>A little more for the Game Master</p>
+              <p className={styles.eyebrow}>Merch meets membership</p>
               <h2 id="hoodie-offer-heading">
-                Get three Studio months with either hoodie.
+                Take four free months with the zippered hoodie.
               </h2>
               <p className={styles.hoodieLead}>
-                Pick the pullover or zippered Master Your Stories hoodie and
-                earn a separate, one-use coupon covering three months of
-                GameMaster Studio at no additional charge.
+                Every merch purchase includes a separate, one-use GameMaster
+                coupon. The Master Your Stories zippered hoodie carries the
+                biggest offer: four free months of GameMaster Studio.
               </p>
               <div className={styles.hoodieValue}>
-                <strong>3 months</strong>
-                <span>Campaign prep, AI help, and VCS Game Master tools</span>
+                <strong>4 months free</strong>
+                <span>GameMaster Studio campaign prep and encounter tools</span>
               </div>
               <MarketingLink
                 href="/merch"
@@ -207,13 +227,15 @@ export default function PricingPage() {
                 eventName="merch_collection_click"
                 eventData={{ placement: 'pricing_after_plans' }}
               >
-                Shop the hoodies
+                See the full collection
               </MarketingLink>
               <p className={styles.hoodieTerms}>
-                Available after a qualifying paid order and claimed separately
-                with the matching order email. If the coupon starts a new Studio
-                subscription, standard monthly billing begins after it ends
-                unless you cancel first. No cash value; nontransferable.
+                Every other merchandise item includes two free months. Claim
+                after purchase with the matching order email.{' '}
+                {studioFirstMonthActive
+                  ? 'For an eligible new Studio subscription, the campaign month comes first, then every earned merchandise month. Billing begins at $15.00 per month after the full free period unless canceled first.'
+                  : 'If the coupon starts a new subscription, standard monthly billing begins after it ends unless you cancel first.'}{' '}
+                One use; no cash value; nontransferable.
               </p>
             </div>
           </div>

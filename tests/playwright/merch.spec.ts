@@ -9,7 +9,7 @@ test('homepage merchandise advert offers one clear path to the shop', async ({ p
     'href',
     '/merch',
   );
-  await expect(advert.getByText('Desk mat: 1 month · Either hoodie: 3 months')).toBeVisible();
+  await expect(advert.getByText('Every item: 2 months · Zippered hoodie: 4 months')).toBeVisible();
   await expect(advert.getByRole('img')).toHaveCount(2);
 });
 
@@ -17,17 +17,17 @@ test('pricing presents the hoodie bonus without competing with plan selection', 
   await page.goto('/pricing', { waitUntil: 'domcontentloaded' });
 
   const offer = page.getByRole('region', {
-    name: 'Get three Studio months with either hoodie.',
+    name: 'Take four free months with the zippered hoodie.',
   });
 
   await expect(offer).toBeVisible();
-  await expect(offer.getByText('3 months', { exact: true })).toBeVisible();
-  await expect(offer.getByRole('link', { name: 'Shop the hoodies' })).toHaveAttribute(
+  await expect(offer.getByText('4 months free', { exact: true })).toBeVisible();
+  await expect(offer.getByRole('link', { name: 'See the full collection' })).toHaveAttribute(
     'href',
     '/merch',
   );
   await expect(offer.getByRole('img')).toHaveCount(1);
-  await expect(offer.getByText(/standard monthly billing begins after it ends/)).toBeVisible();
+  await expect(offer.getByText(/campaign month comes first/)).toBeVisible();
 });
 
 /**
@@ -60,12 +60,12 @@ test('merchandise speaks to players and is ready to order', async ({ page }) => 
   await expect(page.getByRole('complementary', { name: 'Cart' })).toHaveCount(0);
   await expect(
     page.getByRole('img', {
-      name: 'Back of the black Master Your Stories pullover hoodie with the Sixsmith Games crest',
+      name: /Back of the black Master Your Stories pullover hoodie/,
     }),
   ).toBeVisible();
   await expect(
     page.getByRole('img', {
-      name: 'Back of the black Master Your Stories zippered hoodie with the Sixsmith Games crest',
+      name: /Back of the black Master Your Stories zippered hoodie/,
     }),
   ).toBeVisible();
   await expect(
@@ -85,10 +85,10 @@ test('merchandise speaks to players and is ready to order', async ({ page }) => 
   await expect(pulloverCard.getByText('$44.00', { exact: true })).toBeVisible();
   await expect(zipperedCard.getByText('From $60.00', { exact: true })).toBeVisible();
   await expect(
-    page.getByText('Earn a one-use Studio coupon: 3 months at no additional charge'),
+    page.getByText('Earn a one-use Studio coupon: 2 months at no additional charge'),
   ).toHaveCount(2);
   await expect(
-    page.getByText('Earn a one-use Studio coupon: 1 month at no additional charge'),
+    page.getByText('Earn a one-use Studio coupon: 4 months at no additional charge'),
   ).toBeVisible();
   await expect(page.getByText(/Includes .*free month/i)).toHaveCount(0);
   await expect(

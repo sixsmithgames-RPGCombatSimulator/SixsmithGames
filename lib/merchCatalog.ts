@@ -72,6 +72,17 @@ export interface MerchProductDefinition {
 const APPAREL_SIZES = ['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'] as const;
 const FULL_ZIP_HOODIE_SIZES = ['S', 'M', 'L', 'XL', '2XL'] as const;
 
+/** Approved earned-month value for every live Fourthwall merchandise slug. */
+export const MERCH_BONUS_MONTHS_BY_SLUG: Readonly<Record<string, number>> = {
+  'signal-six-heavyweight-black-t-shirt': 2,
+  'respawn-garden-heavyweight-black-t-shirt': 2,
+  'last-save-point-heavyweight-black-t-shirt': 2,
+  'fallen-titan-camp-throw-blanket': 2,
+  'master-your-stories-hoodie': 2,
+  'master-your-stories-full-zip-hoodie': 4,
+  'gateway-wyrm-desk-mat': 2,
+};
+
 /**
  * Builds the repeated apparel choices while preserving distinct Stripe setup
  * names for each garment. A size must map to its own configured one-time price
@@ -121,7 +132,7 @@ export const MERCH_PRODUCTS: MerchProductDefinition[] = [
       'https://sixsmith-games-shop.fourthwall.com/products/master-your-stories-hoodie',
     shopCta: 'Shop the hoodie',
     shopPrice: '$44.00',
-    freeStudioMonths: 3,
+    freeStudioMonths: 2,
     variants: buildApparelVariants('MASTER_YOUR_STORIES_HOODIE'),
   },
   {
@@ -149,7 +160,7 @@ export const MERCH_PRODUCTS: MerchProductDefinition[] = [
       'https://sixsmith-games-shop.fourthwall.com/products/master-your-stories-full-zip-hoodie',
     shopCta: 'Shop the zippered hoodie',
     shopPrice: 'From $60.00',
-    freeStudioMonths: 3,
+    freeStudioMonths: 4,
     variants: buildApparelVariants(
       'MASTER_YOUR_STORIES_FULL_ZIP_HOODIE',
       FULL_ZIP_HOODIE_SIZES,
@@ -181,7 +192,7 @@ export const MERCH_PRODUCTS: MerchProductDefinition[] = [
       'https://sixsmith-games-shop.fourthwall.com/products/gateway-wyrm-desk-mat',
     shopCta: 'Shop the desk mat',
     shopPrice: '$34.00',
-    freeStudioMonths: 1,
+    freeStudioMonths: 2,
     variants: [
       {
         id: 'standard',
@@ -210,7 +221,7 @@ export function calculateFreeStudioMonths(
   return offers.reduce((total, offer) => {
     if (!Number.isInteger(offer.quantity) || offer.quantity <= 0) return total;
 
-    const product = getMerchProduct(offer.slug);
-    return total + (product?.freeStudioMonths ?? 0) * offer.quantity;
+    return total
+      + (MERCH_BONUS_MONTHS_BY_SLUG[offer.slug] ?? 0) * offer.quantity;
   }, 0);
 }
