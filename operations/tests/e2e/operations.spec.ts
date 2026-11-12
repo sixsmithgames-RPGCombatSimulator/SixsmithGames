@@ -121,6 +121,9 @@ test("reports source-authoritative product activity without masking source failu
     page.getByRole("heading", { level: 1, name: "Product Activity" }),
   ).toBeVisible();
   await expect(page.getByText("Operational activity ledger")).toBeVisible();
+  const vcsRooms = page.getByRole("region", { name: "VCS BattleRooms" });
+  await expect(vcsRooms.getByText("Live BattleRoom counts are hidden in preview.")).toBeVisible();
+  await expect(vcsRooms.getByText("BattleRooms used", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("heading", { name: "Source health" })).toBeVisible();
   await expect(page.getByText("VCS authoritative feed")).toBeVisible();
   await expect(page.getByText("The source is unavailable; no zero-activity claim is made.")).toBeVisible();

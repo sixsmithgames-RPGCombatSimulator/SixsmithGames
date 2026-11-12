@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { ProductActivityWorkspace } from "@/components/operations/product-activity-workspace";
+import { requireAuthorizedOperationsUser } from "@/lib/auth/authorized-user";
+import { getBattleRoomCounts } from "@/lib/product-activity/battle-room-counts";
 import { getProductActivityPortfolioSnapshot } from "@/lib/product-activity/read-model";
+import { getOperationsRuntimeConfig } from "@/lib/runtime-config";
 
 export const dynamic = "force-dynamic";
 
@@ -20,10 +23,19 @@ interface ProductActivityPageProps {
  * Side effects: Enforces authorization through the read model and may auto-sync when explicitly enabled.
  */
 export default async function ProductActivityPage({ searchParams }: ProductActivityPageProps) {
-  const snapshot = await getProductActivityPortfolioSnapshot();
+  const owner = await requireAuthorizedOperationsUser();
+  const [snapshot, roomCounts] = await Promise.all([
+    getProductActivityPortfolioSnapshot(),
+    getBattleRoomCounts({
+      preview: owner.isPreview,
+      production: getOperationsRuntimeConfig().isVercelProduction,
+      origin: process.env.VCS_SERVICE_BASE_URL,
+      token: process.env.VCS_ROOM_COUNTS_READ_TOKEN,
+    }),
+  ]);
   const rawSync = (await searchParams).sync;
   const syncResult = typeof rawSync === "string" && ["complete", "attention", "not_available"].includes(rawSync)
     ? rawSync as "complete" | "attention" | "not_available"
     : null;
-  return <ProductActivityWorkspace snapshot={snapshot} syncResult={syncResult} />;
+  return <ProductActivityWorkspace snapshot={snapshot} syncResult={syncResult} roomCounts={roomCounts} />;
 }

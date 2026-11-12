@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { synchronizeProductActivityAction } from "@/app/(operations)/product-activity/actions";
 import { PageHeading } from "@/components/operations/ui";
+import type { BattleRoomCountSnapshot } from "@/lib/product-activity/battle-room-counts";
 import type {
   ProductActivityDisplayState,
   ProductActivityPortfolioSnapshot,
@@ -47,6 +48,25 @@ function stateIcon(state: ProductActivityDisplayState) {
   return DatabaseZap;
 }
 
+const roomCountStatus = {
+  preview: "Live BattleRoom counts are hidden in preview.",
+  unconfigured: "The VCS room count connection has not been configured.",
+  unavailable: "VCS room counts are unavailable. Check the source connection.",
+};
+
+function formatRoomCountWindow(from: string, to: string, partialStart?: string): string {
+  if (partialStart) {
+    const start = new Intl.DateTimeFormat("en-US", {
+      timeZone: "UTC", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
+    }).format(new Date(partialStart));
+    return `Since ${start} UTC · Partial period`;
+  }
+  const formatter = new Intl.DateTimeFormat("en-US", {
+    timeZone: "UTC", month: "short", day: "numeric", year: "numeric",
+  });
+  return `${formatter.formatRange(new Date(from), new Date(Date.parse(to) - 1))} (UTC)`;
+}
+
 /**
  * Purpose: Renders the authoritative portfolio activity projection independently from optional web analytics.
  * Parameters: snapshot contains normalized metrics and source states; syncResult labels the latest owner action.
@@ -56,9 +76,11 @@ function stateIcon(state: ProductActivityDisplayState) {
 export function ProductActivityWorkspace({
   snapshot,
   syncResult,
+  roomCounts,
 }: {
   snapshot: ProductActivityPortfolioSnapshot;
   syncResult: "complete" | "attention" | "not_available" | null;
+  roomCounts: BattleRoomCountSnapshot;
 }) {
   const canSynchronize = snapshot.mode === "connected" && !["disabled", "unconfigured"].includes(snapshot.ledgerState);
   return (
@@ -81,6 +103,37 @@ export function ProductActivityWorkspace({
           {syncResult === "complete" ? "Source synchronization completed." : syncResult === "attention" ? "Synchronization completed with unavailable or rejected source records. Review source health below." : "Synchronization is unavailable until connected ingestion is enabled and configured."}
         </div>
       ) : null}
+
+      <section className={styles.section} aria-labelledby="vcs-room-counts">
+        <header>
+          <div>
+            <span className={styles.sectionIcon}><Activity aria-hidden size={19} /></span>
+            <div>
+              <h2 id="vcs-room-counts">VCS BattleRooms</h2>
+              <p>
+                {roomCounts.state === "ready"
+                  ? formatRoomCountWindow(roomCounts.from, roomCounts.to, roomCounts.partialStart)
+                  : "Up to seven complete UTC days of VCS activity"}
+              </p>
+            </div>
+          </div>
+        </header>
+        {roomCounts.state === "ready" ? (
+          <dl className={styles.productMetrics}>
+            <div><dt>BattleRooms created</dt><dd>{formatNumber(roomCounts.created)}</dd></div>
+            <div>
+              <dt>BattleRooms used</dt>
+              <dd>{formatNumber(roomCounts.used)}<br /><small>A non-host joined or initiative started</small></dd>
+            </div>
+          </dl>
+        ) : (
+          <p className={styles.message}>
+            {roomCounts.state === "collecting"
+              ? `Waiting for the first reporting period starting ${roomCounts.coverageStart} UTC.`
+              : roomCountStatus[roomCounts.state]}
+          </p>
+        )}
+      </section>
 
       <section className={styles.authorityBanner}>
         <span><ShieldCheck aria-hidden size={24} /></span>

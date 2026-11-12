@@ -70,6 +70,43 @@ requires a new version and an explicit re-projection plan.
 
 ## Source states
 
+### VCS BattleRoom counts
+
+The Product Activity page reads a versioned aggregate report directly from VCS
+at `GET /api/service/operations/v1/battle-room-counts`. This report has its
+own scoped read token and does not depend on cursor ingestion or the broader
+ledger feature flag.
+
+- **Created** counts saved room IDs with a creation timestamp in the window.
+  Standalone and Studio-created rooms share the same source collection.
+- **Used** counts saved room IDs with a successful non-host join or a
+  persisted initiative start in the window. Each room contributes at most
+  once to the report, including when people reconnect or join on different days.
+- The report shows up to seven complete UTC days from the configured start.
+  A timestamped launch displays a labeled partial period until the first
+  complete UTC day is available. The report has no encounter completion or duration metric. VCS stores recent
+  UTC use days on the room and prunes older days when a new use day is recorded.
+  The response contains only the window, environment, and aggregate counts.
+
+Before enabling, set `VCS_ROOM_COUNTS_READ_TOKEN` separately from the existing
+service API key on VCS and Operations, and confirm the Operations
+`VCS_SERVICE_BASE_URL`. On VCS, set `VCS_ROOM_COUNTS_ENVIRONMENT` to
+`production` or `test`, `VCS_ROOM_COUNTS_START_UTC` to the first UTC date
+or exact UTC timestamp that will have full capture, and `VCS_ROOM_COUNTS_EXCLUDED_USER_IDS` to the
+comma-separated Clerk IDs for owner, internal test, and automation accounts.
+Use a separate database and token for the test environment. Configure
+exclusions before the start date, since the use-day records omit actor IDs.
+Check VCS logs for capture failures when reconciling the first reporting window.
+Production Operations accepts production totals only. Preview mode skips the
+VCS request entirely.
+
+The new MongoDB indexes cover room creation time and recorded use days. Existing
+rooms require no backfill and can qualify when used after the start date. Confirm
+index creation during deployment if automatic index creation is disabled. To
+turn off the measurement, remove the dedicated token from VCS and Operations.
+
+### Portfolio ledger states
+
 - **Fresh**: health and cursor are inside the configured freshness target.
 - **Stale**: the previous projection remains visible but is past the target.
 - **Unavailable**: the source or projection cannot be read; never shown as zero.
