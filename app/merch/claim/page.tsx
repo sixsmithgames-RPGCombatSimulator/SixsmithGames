@@ -24,9 +24,9 @@ export default function MerchBonusClaimPage() {
           receipt number using the same email as your Sixsmith Games account.
         </p>
         <ul>
-          <li>Gateway Wyrm Desk Mat: one Studio month</li>
-          <li>Either Master Your Stories hoodie: three Studio months</li>
-          <li>Qualifying items add together</li>
+          <li>The Master Your Stories zippered hoodie earns four Studio months.</li>
+          <li>Every other item earns two Studio months.</li>
+          <li>Items in the same order add together.</li>
         </ul>
         <MerchBonusClaimForm />
         <p className={styles.helpText}>

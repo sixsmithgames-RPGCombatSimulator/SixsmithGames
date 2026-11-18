@@ -23,25 +23,33 @@ describe('Sixsmith Games merchandise catalog', () => {
       expect(product.slug).toMatch(/^[a-z0-9-]+$/);
       expect(product.name.length).toBeGreaterThan(5);
       expect(product.description.length).toBeGreaterThan(30);
-      expect(product.variants.length).toBeGreaterThan(0);
+      expect(Boolean(product.shopUrl) || product.variants.length > 0).toBe(true);
       expect(new Set(product.variants.map((variant) => variant.id)).size)
         .toBe(product.variants.length);
     }
   });
 
-  it('contains only the three approved public Fourthwall products', () => {
+  it('contains all seven approved public Fourthwall products', () => {
     expect(MERCH_PRODUCTS.map((product) => product.slug)).toEqual([
+      'signal-six-heavyweight-black-t-shirt',
+      'respawn-garden-heavyweight-black-t-shirt',
+      'last-save-point-heavyweight-black-t-shirt',
+      'fallen-titan-camp-throw-blanket',
       'master-your-stories-hoodie',
       'master-your-stories-full-zip-hoodie',
       'gateway-wyrm-desk-mat',
     ]);
     expect(MERCH_PRODUCTS.map((product) => product.shopPrice)).toEqual([
+      '$34.00',
+      '$34.00',
+      '$34.00',
+      'From $39.00',
       '$44.00',
       'From $60.00',
       '$34.00',
     ]);
-    expect(MERCH_PRODUCTS.map((product) => product.freeStudioMonths)).toEqual([2, 4, 2]);
-    expect(MERCH_PRODUCTS[0]?.tableLine).toBe(
+    expect(MERCH_PRODUCTS.map((product) => product.freeStudioMonths)).toEqual([2, 2, 2, 2, 2, 4, 2]);
+    expect(MERCH_PRODUCTS.find(({ slug }) => slug === 'master-your-stories-hoodie')?.tableLine).toBe(
       'For cold convention halls, late night sessions, or when the monsters feel too real.',
     );
 
@@ -49,6 +57,12 @@ describe('Sixsmith Games merchandise catalog', () => {
       expect(product.shopUrl).toMatch(
         /^https:\/\/sixsmith-games-shop\.fourthwall\.com\/products\/[a-z0-9-]+$/,
       );
+      expect(product.freeStudioMonths).toBe(
+        calculateFreeStudioMonths([{ slug: product.slug, quantity: 1 }]),
+      );
+      if (product.imageUrl?.startsWith('/')) {
+        expect(fs.existsSync(path.join(process.cwd(), 'public', product.imageUrl))).toBe(true);
+      }
     }
   });
 

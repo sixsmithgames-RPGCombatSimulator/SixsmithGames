@@ -86,14 +86,14 @@ test('merchandise speaks to players and is ready to order', async ({ page }) => 
   await expect(zipperedCard.getByText('From $60.00', { exact: true })).toBeVisible();
   await expect(
     page.getByText('Earn a one-use Studio coupon: 2 months at no additional charge'),
-  ).toHaveCount(2);
+  ).toHaveCount(6);
   await expect(
     page.getByText('Earn a one-use Studio coupon: 4 months at no additional charge'),
   ).toBeVisible();
   await expect(page.getByText(/Includes .*free month/i)).toHaveCount(0);
   await expect(
     page.getByText(/New subscriptions renew at the standard monthly price/),
-  ).toHaveCount(3);
+  ).toHaveCount(7);
   await expect(page.getByText('SESSION NOTES')).toHaveCount(0);
   await expect(page.getByText('ROLL FOR CONSEQUENCES')).toHaveCount(0);
   await expect(page.getByText('Upload image')).toHaveCount(0);
@@ -109,7 +109,23 @@ test('merchandise speaks to players and is ready to order', async ({ page }) => 
     'href',
     'https://sixsmith-games-shop.fourthwall.com/pages/refund-return-policy',
   );
-  await expect(page.locator('article')).toHaveCount(3);
+  await expect(page.locator('article')).toHaveCount(7);
+  for (const slug of [
+    'signal-six-heavyweight-black-t-shirt',
+    'respawn-garden-heavyweight-black-t-shirt',
+    'last-save-point-heavyweight-black-t-shirt',
+    'fallen-titan-camp-throw-blanket',
+  ]) {
+    const card = page.locator('article#' + slug);
+    await expect(card.getByRole('link')).toHaveAttribute(
+      'href',
+      'https://sixsmith-games-shop.fourthwall.com/products/' + slug,
+    );
+    const image = card.getByRole('img');
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth))
+      .toBeGreaterThan(0);
+  }
 });
 
 /**

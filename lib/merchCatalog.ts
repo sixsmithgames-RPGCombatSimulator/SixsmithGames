@@ -15,10 +15,11 @@ export type MerchArtworkKind =
   | 'mug'
   | 'journal'
   | 'stickers'
+  | 'blanket'
   | 'desk-mat';
 
 /** A broad shop section written in language any tabletop player will know. */
-export type MerchCategory = 'Wearables' | 'At the table' | 'Campaign desk';
+export type MerchCategory = 'Wearables' | 'At the table' | 'Campaign desk' | 'Game room';
 
 /**
  * One customer choice for a product.
@@ -41,6 +42,10 @@ export interface MerchVariantDefinition {
 export interface MerchProductDefinition {
   slug: string;
   name: string;
+  /** Customer-facing title when an artwork name is reserved for the hosted shop. */
+  displayName?: string;
+  /** Descriptive search title for designs that share the same visible title. */
+  schemaName?: string;
   category: MerchCategory;
   artwork: MerchArtworkKind;
   badge: string;
@@ -53,10 +58,14 @@ export interface MerchProductDefinition {
   imageUrl?: string;
   /** Literal description of that photograph for people using assistive technology. */
   imageAlt?: string;
+  /** Identifies the printed side pictured on a product card. */
+  imageViewLabel?: string;
   /** The public Fourthwall page where the customer chooses and buys the item. */
   shopUrl?: string;
   /** Product-specific purchase wording; similar garments must remain distinguishable. */
   shopCta: string;
+  /** Distinguishes links that share the same visible wording. */
+  shopAriaLabel?: string;
   /**
    * A marketing-page price copied from the verified live Fourthwall listing.
    *
@@ -107,6 +116,133 @@ function buildApparelVariants(
  * the artwork manifest and never appear beside products a customer can buy.
  */
 export const MERCH_PRODUCTS: MerchProductDefinition[] = [
+  {
+    slug: 'signal-six-heavyweight-black-t-shirt',
+    name: 'Signal Six Heavyweight Black T-Shirt',
+    displayName: 'Heavyweight Black T-Shirt',
+    schemaName: 'Heavyweight black T-shirt with cosmic explorer back print',
+    category: 'Wearables',
+    artwork: 'tee',
+    badge: 'Cosmic back print',
+    tableLine: 'An explorer beneath a fractured blue world traced in gold.',
+    description:
+      'A lone explorer faces a fractured blue world traced in gold light. The artwork is printed across the back of a black Comfort Colors 1717 heavyweight tee.',
+    design:
+      'A large back graphic on a black Comfort Colors 1717 heavyweight garment-dyed tee.',
+    plannedChoices: [
+      '100% ring-spun cotton',
+      'Heavyweight 6.1 oz fabric with a relaxed fit',
+      'Large artwork on the back; front is plain black',
+      'Sizes S through 4XL',
+    ],
+    accent: '#d1a24e',
+    imageUrl: '/images/merch/cosmic-explorer-back-flat-lay.png',
+    imageAlt:
+      'Back view of a black heavyweight T-shirt printed with an explorer facing a fractured blue world traced in gold light',
+    imageViewLabel: 'Back view · Front is plain',
+    shopUrl:
+      'https://sixsmith-games-shop.fourthwall.com/products/signal-six-heavyweight-black-t-shirt',
+    shopCta: 'View this shirt',
+    shopAriaLabel: 'View the cosmic explorer back-print shirt',
+    shopPrice: '$34.00',
+    freeStudioMonths: 2,
+    variants: [],
+  },
+  {
+    slug: 'respawn-garden-heavyweight-black-t-shirt',
+    name: 'Respawn Garden Heavyweight Black T-Shirt',
+    displayName: 'Heavyweight Black T-Shirt',
+    schemaName: 'Heavyweight black T-shirt with overgrown guardian back print',
+    category: 'Wearables',
+    artwork: 'tee',
+    badge: 'Reclaimed-world back print',
+    tableLine: 'Ancient armor reclaimed by flowers, moss, and blue bioluminescent life.',
+    description:
+      'Flowers, moss, and blue bioluminescent life reclaim ancient armor. The artwork is printed across the back of a black Comfort Colors 1717 heavyweight tee.',
+    design:
+      'A large back graphic with a discreet Sixsmith Games mark on a black Comfort Colors 1717 heavyweight garment-dyed tee.',
+    plannedChoices: [
+      '100% ring-spun cotton',
+      'Heavyweight 6.1 oz fabric with a relaxed fit',
+      'Large artwork on the back; front is plain black',
+      'Sizes S through 4XL',
+    ],
+    accent: '#86a85d',
+    imageUrl: '/images/merch/overgrown-guardian-back-flat-lay.png',
+    imageAlt:
+      'Back view of a black heavyweight T-shirt printed with ancient armor reclaimed by flowers, moss, and blue bioluminescent life',
+    imageViewLabel: 'Back view · Front is plain',
+    shopUrl:
+      'https://sixsmith-games-shop.fourthwall.com/products/respawn-garden-heavyweight-black-t-shirt',
+    shopCta: 'View this shirt',
+    shopAriaLabel: 'View the overgrown guardian back-print shirt',
+    shopPrice: '$34.00',
+    freeStudioMonths: 2,
+    variants: [],
+  },
+  {
+    slug: 'last-save-point-heavyweight-black-t-shirt',
+    name: 'Last Save Point Heavyweight Black T-Shirt',
+    displayName: 'Heavyweight Black T-Shirt',
+    schemaName: 'Heavyweight black T-shirt with ruined shrine front print',
+    category: 'Wearables',
+    artwork: 'tee',
+    badge: 'Dark-fantasy front print',
+    tableLine: 'A glowing blue shrine in rain-soaked ruins below a distant fortress.',
+    description:
+      'A blue shrine glows in rain-soaked ruins below a distant fortress. The artwork is printed on the front of a black Comfort Colors 1717 heavyweight tee.',
+    design:
+      'A large dark-fantasy front graphic with a discreet Sixsmith Games mark on a black Comfort Colors 1717 heavyweight garment-dyed tee.',
+    plannedChoices: [
+      '100% ring-spun cotton',
+      'Heavyweight 6.1 oz fabric with a relaxed fit',
+      'Large artwork on the front; back is plain black',
+      'Sizes S through 4XL',
+    ],
+    accent: '#4f8eb5',
+    imageUrl: '/images/merch/ruined-shrine-front-flat-lay.png',
+    imageAlt:
+      'Front view of a black heavyweight T-shirt printed with a glowing blue shrine in rain-soaked fortress ruins',
+    imageViewLabel: 'Front view · Back is plain',
+    shopUrl:
+      'https://sixsmith-games-shop.fourthwall.com/products/last-save-point-heavyweight-black-t-shirt',
+    shopCta: 'View this shirt',
+    shopAriaLabel: 'View the ruined shrine front-print shirt',
+    shopPrice: '$34.00',
+    freeStudioMonths: 2,
+    variants: [],
+  },
+  {
+    slug: 'fallen-titan-camp-throw-blanket',
+    name: 'Fallen Titan Camp Throw Blanket',
+    displayName: 'Throw Blanket',
+    schemaName: 'Dark fantasy art throw blanket with fallen colossus scene',
+    category: 'Game room',
+    artwork: 'blanket',
+    badge: 'Camp beneath a legend',
+    tableLine: 'Firelight, ruins, and one impossible landmark for the game room.',
+    description:
+      'Firelight illuminates an encampment beneath a fallen titan. The scene is printed edge to edge on a soft throw with a white reverse.',
+    design:
+      'The scene is printed edge to edge on one side of a soft silk-touch throw, with the Sixsmith Games logo in the lower-right corner and a clean white reverse.',
+    plannedChoices: [
+      '100% polyester, soft silk-touch fabric',
+      'Sizes 30 × 40, 50 × 60, and 60 × 80 inches',
+      'One-sided print, white reverse, and machine washable',
+    ],
+    accent: '#c18a46',
+    imageUrl: '/images/merch/fallen-titan-blanket-chair-branded.png',
+    imageAlt:
+      'Printed side of a throw blanket showing adventurers beneath a colossal stone face and the Sixsmith Games logo in the lower-right corner',
+    imageViewLabel: 'Printed side · Reverse is white',
+    shopUrl:
+      'https://sixsmith-games-shop.fourthwall.com/products/fallen-titan-camp-throw-blanket',
+    shopCta: 'View the blanket',
+    shopAriaLabel: 'View the dark fantasy art throw blanket',
+    shopPrice: 'From $39.00',
+    freeStudioMonths: 2,
+    variants: [],
+  },
   {
     slug: 'master-your-stories-hoodie',
     name: 'Master Your Stories Hoodie',

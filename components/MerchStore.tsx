@@ -339,6 +339,7 @@ export default function MerchStore({ storefront, checkoutStatus }: MerchStorePro
                   accent={product.accent}
                   imageUrl={product.imageUrl}
                   imageAlt={product.imageAlt}
+                  imageViewLabel={product.imageViewLabel}
                   priority={index === 0}
                 />
                 <div className={styles.productCopy}>
@@ -346,7 +347,7 @@ export default function MerchStore({ storefront, checkoutStatus }: MerchStorePro
                     <span>{product.category}</span>
                     <strong>{product.badge}</strong>
                   </div>
-                  <h2>{product.name}</h2>
+                  <h2>{product.displayName ?? product.name}</h2>
                   <p className={styles.tableLine}>{product.tableLine}</p>
 
                   <ul className={styles.plannedChoices}>
@@ -374,6 +375,7 @@ export default function MerchStore({ storefront, checkoutStatus }: MerchStorePro
                       <a
                         className={styles.shopLink}
                         href={product.shopUrl}
+                        aria-label={product.shopAriaLabel}
                         onClick={() =>
                           trackMarketingEvent('merch_shop_opened', {
                             product: product.slug,

@@ -26,6 +26,26 @@
   background: #f4f2ed;
 }
 
+.editorialArtwork {
+  background: #17191d;
+}
+
+.editorialArtwork .approvedMockup {
+  padding: 0;
+}
+
+.viewLabel {
+  position: absolute;
+  inset: auto 0.75rem 0.75rem auto;
+  z-index: 2;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  background: #17191d;
+  color: #f7eddb;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
 .previewLabel {
   position: absolute;
   top: 1rem;

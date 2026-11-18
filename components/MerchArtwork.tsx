@@ -18,6 +18,7 @@ interface MerchArtworkProps {
   accent: string;
   imageUrl?: string;
   imageAlt?: string;
+  imageViewLabel?: string;
   priority?: boolean;
 }
 
@@ -94,6 +95,7 @@ export default function MerchArtwork({
   accent,
   imageUrl,
   imageAlt,
+  imageViewLabel,
   priority = false,
 }: MerchArtworkProps) {
   const artworkStyle = {
@@ -105,7 +107,7 @@ export default function MerchArtwork({
     <div
       className={`${styles.artwork} ${
         hasProductImage ? styles.approvedArtwork : ''
-      }`}
+      } ${imageViewLabel ? styles.editorialArtwork : ''}`}
       style={artworkStyle}
       role={hasProductImage ? undefined : 'img'}
       aria-label={hasProductImage ? undefined : `${name} design preview`}
@@ -114,14 +116,17 @@ export default function MerchArtwork({
         <div className={styles.previewLabel}>Design preview</div>
       )}
       {hasProductImage ? (
-        <Image
-          className={styles.approvedMockup}
-          src={imageUrl!}
-          alt={imageAlt!}
-          fill
-          priority={priority}
-          sizes="(max-width: 800px) 100vw, 50vw"
-        />
+        <>
+          <Image
+            className={styles.approvedMockup}
+            src={imageUrl!}
+            alt={imageAlt!}
+            fill
+            priority={priority}
+            sizes="(max-width: 800px) 100vw, 50vw"
+          />
+          {imageViewLabel && <span className={styles.viewLabel}>{imageViewLabel}</span>}
+        </>
       ) : (
         <>
           <div className={styles.glow} aria-hidden="true" />

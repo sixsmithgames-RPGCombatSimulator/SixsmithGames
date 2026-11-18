@@ -1,7 +1,7 @@
 /**
  * Sixsmith Games merchandise storefront.
  *
- * The page leads with the three real products and their direct purchase paths.
+ * The page leads with the public collection and its direct purchase links.
  * Supporting information stays compact so a visitor can see the gear, price,
  * and next action before reading policy details.
  */
@@ -21,7 +21,7 @@ import styles from './merch.module.css';
 export const metadata: Metadata = buildPageMetadata({
   title: 'Tabletop RPG Merchandise | Sixsmith Games',
   description:
-    'Shop Master Your Stories hoodies and the Gateway Wyrm Desk Mat, with a separate GameMaster Studio coupon earned after purchase.',
+    'Shop heavyweight gaming-art T-shirts, the Fallen Titan throw blanket, Master Your Stories hoodies, and the Gateway Wyrm Desk Mat.',
   path: '/merch',
 });
 
@@ -42,12 +42,12 @@ const faq = [
   {
     question: 'How does the GameMaster Studio coupon work?',
     answer:
-      'After a qualifying paid order is confirmed, use the same email for your merchandise order and Sixsmith Games account, then enter the receipt number on the claim page. A desk mat earns a one-use coupon covering one Studio month; either hoodie earns three months. Qualifying items in the same order add together. The coupon is claimed separately and does not change the merchandise price. If it starts a new Studio subscription, standard monthly billing begins after the coupon ends unless you cancel first. The coupon has no cash value and cannot be transferred.',
+      'After your paid order is confirmed, enter the receipt number on the claim page using the same email address you used to order. The zippered hoodie earns four Studio months. Every other item earns two. Items in the same order add together. You claim the one-use coupon separately from your merchandise purchase. If it starts a new Studio subscription, standard monthly billing begins after the coupon ends unless you cancel first. The coupon has no cash value and cannot be transferred.',
   },
   {
     question: 'When is my gear made?',
     answer:
-      'Your hoodie or desk mat is made after you order it. You will see shipping choices, tax, and your final total before you pay.',
+      'Your item is made after you order it. You will see shipping choices, tax, and your final total before you pay.',
   },
   {
     question: 'What if it arrives damaged or printed wrong?',
@@ -57,7 +57,7 @@ const faq = [
   {
     question: 'Can I return the wrong size?',
     answer:
-      'Made-to-order items are final sale for a change of mind or the wrong size, so check the hoodie size guide before ordering.',
+      'Made-to-order items are final sale for a change of mind or the wrong size, so check the size guide before ordering apparel.',
   },
 ];
 
@@ -96,7 +96,7 @@ export default async function MerchPage({ searchParams }: MerchPageProps) {
       <StructuredDataScript
         data={createMerchCollectionSchema(
           storefront.products.map((product) => ({
-            name: product.name,
+            name: product.schemaName ?? product.name,
             slug: product.slug,
             description: product.description,
           })),
