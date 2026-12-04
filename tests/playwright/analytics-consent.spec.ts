@@ -21,6 +21,9 @@ test('optional analytics providers load only after opt-in and stay off after wit
   await page.route(META_SCRIPT_PREFIX, (route) =>
     route.fulfill({ status: 200, contentType: 'application/javascript', body: '' }),
   );
+  await page.route('**/api/analytics/events', (route) =>
+    route.fulfill({ status: 202, body: '' }),
+  );
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
 
@@ -38,7 +41,10 @@ test('optional analytics providers load only after opt-in and stay off after wit
     .toBe('accepted');
 
   await page.getByRole('button', { name: 'Privacy settings' }).click();
-  await page.getByRole('button', { name: 'Keep optional tracking off' }).click();
+  await Promise.all([
+    page.waitForEvent('domcontentloaded'),
+    page.getByRole('button', { name: 'Keep optional tracking off' }).click(),
+  ]);
 
   await expect
     .poll(() => page.evaluate(() => window.localStorage.getItem('sixsmith_analytics_consent')))
