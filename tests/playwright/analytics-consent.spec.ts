@@ -96,4 +96,16 @@ test('first-party analytics captures itch.io page and CTA evidence without a pre
     },
   });
   expect(pricingClick).not.toHaveProperty('session_id');
+
+  await expect(page).toHaveURL(/\/pricing#fourstargeneral$/);
+  await expect.poll(() => events.find((event) =>
+    event.event_name === 'page_view' && event.path === '/pricing',
+  )).toMatchObject({
+    landing_path: '/apps/fourstargeneral',
+    utm_source: 'itchio',
+    utm_campaign: 'four_star_general',
+    consent_state: 'unset',
+  });
+  expect(events.find((event) => event.event_name === 'page_view' && event.path === '/pricing'))
+    .not.toHaveProperty('session_id');
 });

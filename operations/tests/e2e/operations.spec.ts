@@ -96,6 +96,10 @@ test("renders first-class analytics with an explicit privacy boundary", async ({
     page.getByRole("heading", { level: 1, name: "Analytics" }),
   ).toBeVisible();
   await expect(page.getByText("Cookieless aggregate measurement")).toBeVisible();
+  const signupSummary = page.getByRole("region", { name: "Clerk signups" });
+  await expect(signupSummary.getByText(/New Clerk accounts.*to date \(Eastern\)/)).toBeVisible();
+  await expect(page.getByText("Average visible time per page", { exact: true })).toBeVisible();
+  await expect(page.getByText("Average visible time per consented session", { exact: true })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Four Star General acquisition and conversion" })).toBeVisible();
   await expect(page.getByText("itch.io-attributed views")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Measurement boundary", exact: true })).toBeVisible();

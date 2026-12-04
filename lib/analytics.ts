@@ -62,11 +62,7 @@ function sendFirstPartyEvent(
   const safeParameters = sanitizeAnalyticsProperties(safeEventName ?? '', parameters);
   if (!safeEventName || !safeParameters) return;
 
-  const context = window.__sixsmithTrafficContext ?? inferTrafficContext(
-    document.referrer,
-    window.location.search,
-    path,
-  );
+  const context = getDocumentTrafficContext(path);
   const consentState = optionalAnalyticsConsentState();
   const sessionId = consentedSessionId();
   const payload = JSON.stringify({
@@ -160,6 +156,9 @@ export function trackMarketingEvent(
 export function revokeOptionalAnalytics() {
   if (typeof window === 'undefined') return;
 
+  window.sessionStorage.removeItem(CONSENTED_SESSION_STORAGE_KEY);
+  window.sessionStorage.removeItem('sixsmith_traffic_context');
+
   window.gtag?.('consent', 'update', {
     ad_personalization: 'denied',
     ad_storage: 'denied',
@@ -179,6 +178,16 @@ export function revokeOptionalAnalytics() {
   }
 }
 
+/** Keeps the public entry source in memory so route changes do not lose its UTM tags. */
+export function getDocumentTrafficContext(pathname: string) {
+  return window.__sixsmithTrafficContext ??= inferTrafficContext(
+    document.referrer,
+    window.location.search,
+    pathname,
+  );
+}
+
+/** Classifies acquisition from bounded tags and referrer hostnames without retaining their URLs. */
 export function inferTrafficContext(referrer: string, search: string, pathname: string) {
   const params = new URLSearchParams(search);
   const rawUtmSource = params.get('utm_source') ?? '';

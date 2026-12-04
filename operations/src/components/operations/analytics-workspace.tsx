@@ -21,6 +21,7 @@ import {
   UsersRound,
 } from "lucide-react";
 import { PageHeading, StatusBadge } from "@/components/operations/ui";
+import type { ClerkSignupsSnapshot } from "@/lib/integrations/clerk-signups";
 import {
   ANALYTICS_RANGES,
   type AnalyticsDimensionRow,
@@ -222,6 +223,7 @@ function FirstPartyUnavailable({ snapshot }: { snapshot: Exclude<FirstPartyAnaly
 }
 
 function FirstPartyReport({ snapshot }: { snapshot: ReadyFirstPartyAnalyticsSnapshot }) {
+  const previous = snapshot.previousTotals;
   const fsgLaunchRate = snapshot.fsg.productPageviews > 0
     ? snapshot.fsg.launchClicks / snapshot.fsg.productPageviews
     : null;
@@ -231,7 +233,9 @@ function FirstPartyReport({ snapshot }: { snapshot: ReadyFirstPartyAnalyticsSnap
       <section className={styles.sourceStrip}>
         <span className={styles.liveMark}><ShieldCheck aria-hidden size={20} /></span>
         <div><small>Primary collection</small><strong>Cookieless aggregate measurement</strong></div>
-        <span><Clock3 aria-hidden size={15} /> Through {formatDateTime(snapshot.dataThrough)}</span>
+        <span><Clock3 aria-hidden size={15} /> {snapshot.dataThrough
+          ? `Last event ${formatDateTime(snapshot.dataThrough)} ET`
+          : "No events in this range"}</span>
         <span><Gauge aria-hidden size={15} /> {snapshot.retentionDays}-day retention</span>
         <span><ShieldCheck aria-hidden size={15} /> No IP, email, or raw user agent stored</span>
       </section>
@@ -242,33 +246,34 @@ function FirstPartyReport({ snapshot }: { snapshot: ReadyFirstPartyAnalyticsSnap
           label="Public page views"
           value={formatNumber(snapshot.totals.pageviews)}
           detail="First-party events with redacted paths and no anonymous visitor ID"
-          comparison={{ current: snapshot.totals.pageviews, previous: snapshot.previousTotals.pageviews }}
+          comparison={previous ? { current: snapshot.totals.pageviews, previous: previous.pageviews } : undefined}
         />
         <Metric
           icon={MousePointerClick}
           label="Conversion clicks"
           value={formatNumber(snapshot.totals.conversionClicks)}
           detail="Allowlisted launch, pricing, sign-in, and other cataloged CTA actions"
-          comparison={{ current: snapshot.totals.conversionClicks, previous: snapshot.previousTotals.conversionClicks }}
+          comparison={previous ? { current: snapshot.totals.conversionClicks, previous: previous.conversionClicks } : undefined}
         />
         <Metric
           icon={Timer}
-          label="Average active time"
+          label="Average visible time per page"
           value={formatDuration(snapshot.totals.averageActiveSeconds)}
           detail={`${formatNumber(snapshot.totals.engagedPageExits)} page exits reported visible active time`}
         />
         <Metric
-          icon={UserPlus}
-          label="New customer records"
-          value={formatNumber(snapshot.totals.newAccounts)}
-          detail="All-source Operations customer records; not attributed to an anonymous visit"
-          comparison={{ current: snapshot.totals.newAccounts, previous: snapshot.previousTotals.newAccounts }}
+          icon={Timer}
+          label="Average visible time per consented session"
+          value={formatDuration(snapshot.totals.averageSessionActiveSeconds)}
+          detail={`${formatNumber(snapshot.totals.timedConsentedSessions)} of ${formatNumber(snapshot.totals.consentedSessions)} consented tabs reported timed page exits`}
         />
       </section>
 
       <section className={styles.trendPanel}>
         <header className={styles.panelHeader}>
-          <div><span className={styles.sectionIcon}><BarChart3 aria-hidden size={18} /></span><div><h2>First-party trend</h2><p>Daily public-page views and allowlisted conversion actions</p></div></div>
+          <div><span className={styles.sectionIcon}><BarChart3 aria-hidden size={18} /></span><div><h2>First-party trend</h2><p>{previous
+            ? "Daily public-page views and allowlisted conversion actions (UTC)"
+            : `Daily totals (UTC). The prior period extends past the ${snapshot.retentionDays}-day retention window.`}</p></div></div>
           <strong>{formatNumber(snapshot.totals.pageviews)} total views</strong>
         </header>
         <FirstPartyTrendChart snapshot={snapshot} />
@@ -285,16 +290,15 @@ function FirstPartyReport({ snapshot }: { snapshot: ReadyFirstPartyAnalyticsSnap
           <article><span>3</span><small>Play clicks</small><strong>{formatNumber(snapshot.fsg.launchClicks)}</strong></article>
           <article><span>4</span><small>Pricing clicks</small><strong>{formatNumber(snapshot.fsg.pricingClicks)}</strong></article>
           <article><span>5</span><small>Sign-in prompts</small><strong>{formatNumber(snapshot.fsg.signInPrompts)}</strong></article>
-          <article><span>6</span><small>New customer records, all sources</small><strong>{formatNumber(snapshot.fsg.newAccountsAllSources)}</strong></article>
         </div>
         <footer>
-          Anonymous steps are aggregate period totals, not a person-level path. Consented session IDs are random and session-scoped; {formatNumber(snapshot.totals.consentedSessions)} were observed in this period.
+          Each step counts aggregate activity during the selected period.
         </footer>
       </section>
 
       <div className={styles.twoColumn}>
         <section className={styles.panel}>
-          <header className={styles.panelHeader}><div><span className={styles.sectionIcon}><Link2 aria-hidden size={18} /></span><div><h2>Acquisition sources</h2><p>UTM source first, then privacy-safe referrer category</p></div></div></header>
+          <header className={styles.panelHeader}><div><span className={styles.sectionIcon}><Link2 aria-hidden size={18} /></span><div><h2>Acquisition sources</h2><p>Page views by UTM tag or referrer. Direct means neither was available.</p></div></div></header>
           <FirstPartyRankingTable rows={snapshot.sources} labelHeading="Source" emptyLabel="No source evidence is available yet." />
         </section>
         <section className={styles.panel}>
@@ -429,16 +433,18 @@ function viewsPerVisitor(totals: AnalyticsTotals): string {
 
 /**
  * Purpose: Renders the first-class Phase 1 acquisition and collection-health workspace.
- * Parameters: snapshot is the authorized server-normalized Vercel aggregate report.
+ * Parameters: snapshots supply authorized web metrics and the Clerk calendar-month count.
  * Returns: Connected analytics, an honest empty state, or an actionable provider state.
  * Side effects: None.
  */
 export function AnalyticsWorkspace({
   snapshot,
   firstPartySnapshot,
+  signups,
 }: {
   snapshot: AnalyticsSnapshot;
   firstPartySnapshot: FirstPartyAnalyticsSnapshot;
+  signups: ClerkSignupsSnapshot;
 }) {
   const firstPartyReady = firstPartySnapshot.state === "ready";
   const range = firstPartySnapshot.range;
@@ -447,7 +453,7 @@ export function AnalyticsWorkspace({
       <PageHeading
         eyebrow="Acquisition intelligence"
         title="Analytics"
-        description="First-party traffic, active time, acquisition sources, conversion actions, customer records, and provider health"
+        description="Website traffic, acquisition sources, visible time, and Clerk signups"
         actions={
           <div className={styles.headingActions}>
             <StatusBadge tone={firstPartyReady ? (firstPartySnapshot.sourceMode === "live" ? "green" : "purple") : "red"}>
@@ -470,6 +476,14 @@ export function AnalyticsWorkspace({
           </div>
         }
       />
+
+      <section aria-label="Clerk signups" className={styles.sourceStrip}>
+        <span className={styles.liveMark}><UserPlus aria-hidden size={20} /></span>
+        <div><small>New Clerk accounts · {signups.month} to date (Eastern)</small><strong>
+          {signups.count === null ? "Clerk count unavailable" : formatNumber(signups.count)}
+        </strong></div>
+        <span>Shared Sixsmith Games directory</span>
+      </section>
 
       {firstPartySnapshot.state === "ready"
         ? <FirstPartyReport snapshot={firstPartySnapshot} />

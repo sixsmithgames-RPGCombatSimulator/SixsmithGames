@@ -14,7 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import styles from './AnalyticsConsent.module.css';
 import {
-  inferTrafficContext,
+  getDocumentTrafficContext,
   revokeOptionalAnalytics,
   trackMarketingEvent,
 } from '@/lib/analytics';
@@ -76,14 +76,7 @@ export default function AnalyticsConsent() {
     }
 
     if (!googleInitialized.current) {
-      const context = inferTrafficContext(
-        document.referrer,
-        window.location.search,
-        window.location.pathname,
-      );
-
-      window.__sixsmithTrafficContext = context;
-      window.sessionStorage.setItem('sixsmith_traffic_context', JSON.stringify(context));
+      const context = getDocumentTrafficContext(pathname);
       window.gtag('js', new Date());
       window.gtag('consent', 'default', {
         analytics_storage: 'granted',
