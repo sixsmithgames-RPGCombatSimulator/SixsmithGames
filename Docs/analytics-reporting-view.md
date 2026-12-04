@@ -1,6 +1,6 @@
 # Analytics Reporting View
 
-Last updated: October 4, 2026
+Last updated: December 4, 2026
 
 ## Purpose
 
@@ -46,17 +46,22 @@ consent-gated secondary analysis surface.
 
 The owner-only `/analytics` workspace reports:
 
-1. Public page views, conversion clicks, visible active time, consented sessions,
-   and all-source customer records.
+1. Public page views, conversion clicks, visible time per measured page exit,
+   and visible time per measured consented browser tab.
 2. Four Star General/itch.io directional funnel totals.
 3. Routes, sources, semantic conversion actions, countries, and devices.
 4. Vercel visitors, browser, and operating-system aggregates as a secondary
    cross-check when its reporting API is available.
-5. Explicit source errors instead of substituting false zeroes.
+5. The most recent collected event in the selected range, or an explicit empty
+   or unavailable state.
+6. Shared Clerk account creations since midnight on the first of the current
+   Eastern calendar month.
 
-Anonymous steps are aggregate period totals, not a person-level path. Customer
-records remain all-source context until a consented, reviewed attribution join
-is implemented.
+The session average sums timed page exits per consented tab and shows how many
+of the observed tabs had usable timings. Background time is excluded. The Clerk
+count is independent of the selected website window and has no anonymous
+attribution join. The public site's source and campaign tags carry across
+client navigation for the lifetime of the current document.
 
 ## Optional GA4 reporting view
 

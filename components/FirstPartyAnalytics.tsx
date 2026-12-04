@@ -63,12 +63,14 @@ export default function FirstPartyAnalytics() {
     document.addEventListener('visibilitychange', handleVisibility);
     document.addEventListener('click', handleTrackedClick);
     window.addEventListener('pagehide', flushCurrentPage);
+    window.addEventListener('pageshow', beginVisibleTime);
     beginVisibleTime();
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
       document.removeEventListener('click', handleTrackedClick);
       window.removeEventListener('pagehide', flushCurrentPage);
+      window.removeEventListener('pageshow', beginVisibleTime);
     };
   }, []);
 

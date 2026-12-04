@@ -351,7 +351,29 @@ function ProductWorkspace({ snapshot }: WorkspaceProps) {
 /** Purpose: Renders connected data or an actionable honest zero state for compact sidebar domains. */
 export function LiveSectionWorkspace({ section, snapshot }: WorkspaceProps & { section: string }) {
   if (section === "orders") {
-    return <><PageHeading title="Orders & Payments" description="One-time and recurring Stripe charge activity" actions={<Freshness checkedAt={snapshot.checkedAt} />} /><section className="panel"><header className="panel-header"><div><h2>Payments</h2><p>Source: Stripe charges</p></div></header>{snapshot.payments.length === 0 ? <HonestEmpty title={sourceReadFailed(snapshot, "stripe") ? "Stripe payments could not be read" : "No orders or payments yet"} detail={sourceReadFailed(snapshot, "stripe") ? "The Stripe read failed for this request. Check Settings and retry before treating payment activity as empty." : "Stripe returned zero charge records. When the first checkout succeeds, it will appear here automatically."} /> : <PaymentTable payments={snapshot.payments} />}</section></>;
+    const stripeState = snapshot.sources.find((source) => source.key === "stripe")?.state;
+    const stripeReadSucceeded = stripeState === "connected" || stripeState === "empty";
+    return (
+      <>
+        <PageHeading title="Orders & Payments" description="One-time and recurring Stripe charge activity" actions={<Freshness checkedAt={snapshot.checkedAt} />} />
+        <section className="panel">
+          <header className="panel-header">
+            <div><h2>Stripe payments</h2><p>For tracked Fourthwall sales, open Products.</p></div>
+            <Link href="/products">View merchandise sales</Link>
+          </header>
+          {snapshot.payments.length > 0 ? (
+            <PaymentTable payments={snapshot.payments} />
+          ) : stripeReadSucceeded ? (
+            <HonestEmpty title="No Stripe charges" detail="The connected Stripe account returned zero charge records." />
+          ) : (
+            <HonestEmpty
+              title={stripeState === "error" ? "Stripe payments could not be read" : "Stripe payments are not connected"}
+              detail="Check Stripe read access in Settings to see payment activity."
+            />
+          )}
+        </section>
+      </>
+    );
   }
 
   if (section === "products") return <ProductWorkspace snapshot={snapshot} />;

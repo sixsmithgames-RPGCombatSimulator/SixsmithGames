@@ -1,15 +1,17 @@
 import "server-only";
 
-import { and, eq, gte } from "drizzle-orm";
+import { and, eq, gte, lte } from "drizzle-orm";
 
 import { databaseIsConfigured, getDatabase } from "@/db/client";
-import { CUSTOMERS, WEB_ANALYTICS_EVENTS } from "@/db/schema";
+import { WEB_ANALYTICS_EVENTS } from "@/db/schema";
+import { summarizeEngagement } from "@/lib/integrations/analytics-metrics";
 import {
   ANALYTICS_RANGES,
   type AnalyticsRange,
 } from "@/lib/integrations/vercel-web-analytics";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const RETENTION_DAYS = 120;
 
 export interface FirstPartyDimensionRow {
   key: string;
@@ -30,7 +32,7 @@ export interface ReadyFirstPartyAnalyticsSnapshot {
   range: AnalyticsRange;
   rangeLabel: string;
   checkedAt: string;
-  dataThrough: string;
+  dataThrough: string | null;
   retentionDays: number;
   totals: {
     pageviews: number;
@@ -38,20 +40,19 @@ export interface ReadyFirstPartyAnalyticsSnapshot {
     consentedSessions: number;
     engagedPageExits: number;
     averageActiveSeconds: number | null;
-    newAccounts: number;
+    timedConsentedSessions: number;
+    averageSessionActiveSeconds: number | null;
   };
   previousTotals: {
     pageviews: number;
     conversionClicks: number;
-    newAccounts: number;
-  };
+  } | null;
   fsg: {
     itchAttributedPageviews: number;
     productPageviews: number;
     launchClicks: number;
     pricingClicks: number;
     signInPrompts: number;
-    newAccountsAllSources: number;
   };
   trend: FirstPartyTrendPoint[];
   routes: FirstPartyDimensionRow[];
@@ -122,26 +123,14 @@ function dimensionRows(
     .map(([key, count]) => ({ key, label: label(key), count, share: total > 0 ? count / total : 0 }));
 }
 
-function summarizePeriod(rows: AnalyticsEventRow[], registrations: number) {
+function summarizePeriod(rows: AnalyticsEventRow[]) {
   const pageviews = rows.filter((row) => row.eventName === "page_view");
   const clicks = rows.filter((row) => isConversionClick(row.eventName));
-  const engagements = rows.filter(
-    (row) => row.eventName === "page_engaged" && row.engagementSeconds !== null,
-  );
-  const totalActiveSeconds = engagements.reduce(
-    (sum, row) => sum + (row.engagementSeconds ?? 0),
-    0,
-  );
 
   return {
     pageviews: pageviews.length,
     conversionClicks: clicks.length,
-    consentedSessions: new Set(rows.flatMap((row) => row.sessionId ? [row.sessionId] : [])).size,
-    engagedPageExits: engagements.length,
-    averageActiveSeconds: engagements.length > 0
-      ? Math.round(totalActiveSeconds / engagements.length)
-      : null,
-    newAccounts: registrations,
+    ...summarizeEngagement(rows),
   };
 }
 
@@ -155,13 +144,11 @@ function buildReadySnapshot(
   range: AnalyticsRange,
   sourceMode: "live" | "preview",
   currentRows: AnalyticsEventRow[],
-  previousRows: AnalyticsEventRow[],
-  currentRegistrations: number,
-  previousRegistrations: number,
+  previousRows: AnalyticsEventRow[] | null,
   since: number,
 ): ReadyFirstPartyAnalyticsSnapshot {
-  const totals = summarizePeriod(currentRows, currentRegistrations);
-  const previous = summarizePeriod(previousRows, previousRegistrations);
+  const totals = summarizePeriod(currentRows);
+  const previous = previousRows ? summarizePeriod(previousRows) : null;
   const currentPageviews = currentRows.filter((row) => row.eventName === "page_view");
   const fsgRows = currentRows.filter((row) => row.productSlug === "fourstargeneral");
   const days = ANALYTICS_RANGES[range].days;
@@ -185,13 +172,12 @@ function buildReadySnapshot(
     range,
     rangeLabel: ANALYTICS_RANGES[range].label,
     checkedAt: new Date().toISOString(),
-    dataThrough: (lastEventAt ?? new Date()).toISOString(),
-    retentionDays: 120,
+    dataThrough: lastEventAt?.toISOString() ?? null,
+    retentionDays: RETENTION_DAYS,
     totals,
-    previousTotals: {
+    previousTotals: previous && {
       pageviews: previous.pageviews,
       conversionClicks: previous.conversionClicks,
-      newAccounts: previous.newAccounts,
     },
     fsg: {
       itchAttributedPageviews: currentPageviews.filter(isItchAttributed).length,
@@ -199,7 +185,6 @@ function buildReadySnapshot(
       launchClicks: fsgRows.filter((row) => row.eventName === "product_launch_click").length,
       pricingClicks: fsgRows.filter((row) => row.eventName === "product_pricing_click").length,
       signInPrompts: fsgRows.filter((row) => row.eventName === "product_sign_in_prompt_click").length,
-      newAccountsAllSources: currentRegistrations,
     },
     trend,
     routes: dimensionRows(currentPageviews.map((row) => row.path), (key) => key === "/" ? "Home · /" : key, 12),
@@ -219,7 +204,7 @@ function buildReadySnapshot(
  * paid Vercel analytics API.
  * Parameters: range selects a 7, 30, or 90 day current/comparison window.
  * Returns: Live aggregates or an explicit configuration/source error.
- * Side effects: Reads privacy-minimized events and customer creation dates.
+ * Side effects: Reads privacy-minimized production website events.
  */
 export async function getFirstPartyWebAnalyticsSnapshot(
   range: AnalyticsRange,
@@ -242,47 +227,43 @@ export async function getFirstPartyWebAnalyticsSnapshot(
     new Date(end).getUTCDate() - (ANALYTICS_RANGES[range].days - 1),
   );
   const previousSince = currentSince - ANALYTICS_RANGES[range].days * DAY_MS;
+  const previousEnd = end - ANALYTICS_RANGES[range].days * DAY_MS;
+  const hasFullComparison = previousSince >= end - RETENTION_DAYS * DAY_MS;
   const database = getDatabase();
 
   try {
-    const [eventRows, customerRows] = await Promise.all([
-      database
-        .select({
-          eventName: WEB_ANALYTICS_EVENTS.eventName,
-          occurredAt: WEB_ANALYTICS_EVENTS.occurredAt,
-          path: WEB_ANALYTICS_EVENTS.path,
-          sourceType: WEB_ANALYTICS_EVENTS.sourceType,
-          sourceDetail: WEB_ANALYTICS_EVENTS.sourceDetail,
-          utmSource: WEB_ANALYTICS_EVENTS.utmSource,
-          countryCode: WEB_ANALYTICS_EVENTS.countryCode,
-          deviceType: WEB_ANALYTICS_EVENTS.deviceType,
-          sessionId: WEB_ANALYTICS_EVENTS.sessionId,
-          productSlug: WEB_ANALYTICS_EVENTS.productSlug,
-          engagementSeconds: WEB_ANALYTICS_EVENTS.engagementSeconds,
-        })
-        .from(WEB_ANALYTICS_EVENTS)
-        .where(and(
-          eq(WEB_ANALYTICS_EVENTS.environment, "production"),
-          gte(WEB_ANALYTICS_EVENTS.occurredAt, new Date(previousSince)),
-        )),
-      database
-        .select({ createdAt: CUSTOMERS.createdAt })
-        .from(CUSTOMERS)
-        .where(gte(CUSTOMERS.createdAt, new Date(previousSince))),
-    ]);
+    const eventRows = await database
+      .select({
+        eventName: WEB_ANALYTICS_EVENTS.eventName,
+        occurredAt: WEB_ANALYTICS_EVENTS.occurredAt,
+        path: WEB_ANALYTICS_EVENTS.path,
+        sourceType: WEB_ANALYTICS_EVENTS.sourceType,
+        sourceDetail: WEB_ANALYTICS_EVENTS.sourceDetail,
+        utmSource: WEB_ANALYTICS_EVENTS.utmSource,
+        countryCode: WEB_ANALYTICS_EVENTS.countryCode,
+        deviceType: WEB_ANALYTICS_EVENTS.deviceType,
+        sessionId: WEB_ANALYTICS_EVENTS.sessionId,
+        productSlug: WEB_ANALYTICS_EVENTS.productSlug,
+        engagementSeconds: WEB_ANALYTICS_EVENTS.engagementSeconds,
+      })
+      .from(WEB_ANALYTICS_EVENTS)
+      .where(and(
+        eq(WEB_ANALYTICS_EVENTS.environment, "production"),
+        gte(WEB_ANALYTICS_EVENTS.occurredAt, new Date(hasFullComparison ? previousSince : currentSince)),
+        lte(WEB_ANALYTICS_EVENTS.occurredAt, new Date(end)),
+      ));
 
     const currentRows = eventRows.filter((row) => row.occurredAt.getTime() >= currentSince);
-    const previousRows = eventRows.filter((row) => row.occurredAt.getTime() < currentSince);
-    const currentRegistrations = customerRows.filter((row) => row.createdAt.getTime() >= currentSince).length;
-    const previousRegistrations = customerRows.length - currentRegistrations;
+    // Compare the same elapsed time and skip periods that retention has already truncated.
+    const previousRows = hasFullComparison
+      ? eventRows.filter((row) => row.occurredAt.getTime() <= previousEnd)
+      : null;
 
     return buildReadySnapshot(
       range,
       "live",
       currentRows,
       previousRows,
-      currentRegistrations,
-      previousRegistrations,
       currentSince,
     );
   } catch (error) {
@@ -330,8 +311,9 @@ export function getPreviewFirstPartyWebAnalyticsSnapshot(
   for (let index = 0; index < ANALYTICS_RANGES[range].days; index += 1) {
     rows.push(sample(index, "page_view"));
     if (index % 2 === 0) rows.push(sample(index, "product_launch_click"));
-    if (index % 3 === 0) rows.push(sample(index, "page_engaged"));
+    if (index % 3 === 0) rows.push(sample(index, "page_engaged", { sessionId: `preview-tab-${index}` }));
     if (index % 5 === 0) rows.push(sample(index, "product_pricing_click"));
   }
-  return buildReadySnapshot(range, "preview", rows, rows.slice(0, Math.max(1, Math.floor(rows.length * 0.8))), 4, 3, since);
+  const previousRows = range === "90d" ? null : rows.slice(0, Math.max(1, Math.floor(rows.length * 0.8)));
+  return buildReadySnapshot(range, "preview", rows, previousRows, since);
 }
