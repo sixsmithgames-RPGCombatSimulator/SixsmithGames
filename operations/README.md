@@ -76,6 +76,8 @@ The intended production URL is:
 
 Cloudflare Workers Builds uses `operations` as its root. The production
 build runs `npm ci`, `npm run test:unit`, and `npm run build:cloudflare`.
+The build watches `operations/**` and `packages/product-activity-contracts/**`
+from the repository root.
 Set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and
 `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in` in the build environment. Keep
 server credentials in the Worker runtime bindings.
