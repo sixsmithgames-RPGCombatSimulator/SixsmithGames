@@ -4,31 +4,20 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   BarChart3,
-  CalendarDays,
   Clock3,
-  ExternalLink,
   Eye,
   Gamepad2,
   Gauge,
-  Globe2,
-  Laptop2,
   Link2,
   MousePointerClick,
   Route,
   ShieldCheck,
   Timer,
   UserPlus,
-  UsersRound,
 } from "lucide-react";
 import { PageHeading, StatusBadge } from "@/components/operations/ui";
+import { ANALYTICS_RANGES } from "@/lib/integrations/analytics-metrics";
 import type { ClerkSignupsSnapshot } from "@/lib/integrations/clerk-signups";
-import {
-  ANALYTICS_RANGES,
-  type AnalyticsDimensionRow,
-  type AnalyticsSnapshot,
-  type AnalyticsTotals,
-  type ReadyAnalyticsSnapshot,
-} from "@/lib/integrations/vercel-web-analytics";
 import {
   type FirstPartyAnalyticsSnapshot,
   type FirstPartyDimensionRow,
@@ -102,40 +91,6 @@ function Metric({
         <p>{detail}</p>
       </div>
     </article>
-  );
-}
-
-function RankingTable({
-  rows,
-  emptyLabel,
-  labelHeading,
-}: {
-  rows: AnalyticsDimensionRow[];
-  emptyLabel: string;
-  labelHeading: string;
-}) {
-  if (rows.length === 0) {
-    return <p className={styles.emptyList}>{emptyLabel}</p>;
-  }
-
-  return (
-    <div className={styles.tableScroll}>
-      <table className={styles.rankingTable}>
-        <thead>
-          <tr><th>{labelHeading}</th><th>Visitors</th><th>Views</th><th>Share</th></tr>
-        </thead>
-        <tbody>
-          {rows.map((row) => (
-            <tr key={row.key}>
-              <td><strong>{row.label}</strong><span><i style={{ width: `${Math.min(row.share * 100, 100)}%` }} /></span></td>
-              <td>{formatNumber(row.visitors)}</td>
-              <td>{formatNumber(row.pageviews)}</td>
-              <td>{PERCENT_FORMAT.format(row.share)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
@@ -325,112 +280,6 @@ function FirstPartyReport({ snapshot }: { snapshot: ReadyFirstPartyAnalyticsSnap
   );
 }
 
-function Breakdown({
-  title,
-  icon: Icon,
-  rows,
-}: {
-  title: string;
-  icon: typeof Globe2;
-  rows: AnalyticsDimensionRow[];
-}) {
-  return (
-    <section className={styles.breakdownCard}>
-      <header><Icon aria-hidden size={18} /><h3>{title}</h3></header>
-      <div className={styles.breakdownRows}>
-        {rows.slice(0, 5).map((row) => (
-          <div key={row.key}>
-            <span><strong>{row.label}</strong><small>{formatNumber(row.visitors)} visitors</small></span>
-            <span className={styles.breakdownValue}>{PERCENT_FORMAT.format(row.share)}</span>
-            <i><b style={{ width: `${Math.min(row.share * 100, 100)}%` }} /></i>
-          </div>
-        ))}
-        {rows.length === 0 ? <p className={styles.emptyList}>No breakdown is available yet.</p> : null}
-      </div>
-    </section>
-  );
-}
-
-function TrendChart({ snapshot }: { snapshot: ReadyAnalyticsSnapshot }) {
-  const maximum = Math.max(...snapshot.trend.map((point) => point.pageviews), 1);
-  const middleIndex = Math.floor((snapshot.trend.length - 1) / 2);
-
-  return (
-    <div className={styles.trendChart}>
-      <div className={styles.chartLegend}>
-        <span><i className={styles.viewsKey} /> Page views</span>
-        <span><i className={styles.visitorsKey} /> Visitors</span>
-      </div>
-      <div
-        aria-label={`Daily visitors and page views for the last ${snapshot.rangeLabel}`}
-        className={styles.plot}
-        role="img"
-      >
-        {snapshot.trend.map((point, index) => (
-          <span className={styles.dayColumn} key={point.date} title={`${point.date}: ${point.pageviews} views, ${point.visitors} visitors`}>
-            <i className={styles.dayViews} style={{ height: `${Math.max(2, (point.pageviews / maximum) * 100)}%` }} />
-            <i className={styles.dayVisitors} style={{ height: `${Math.max(2, (point.visitors / maximum) * 100)}%` }} />
-            {index === 0 || index === middleIndex || index === snapshot.trend.length - 1 ? (
-              <small>{SHORT_DATE_FORMAT.format(new Date(`${point.date}T00:00:00Z`))}</small>
-            ) : null}
-          </span>
-        ))}
-      </div>
-      <ul className="sr-only">
-        {snapshot.trend.map((point) => (
-          <li key={point.date}>{point.date}: {point.pageviews} page views and {point.visitors} visitors</li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function EmptyAnalytics({ snapshot }: { snapshot: ReadyAnalyticsSnapshot }) {
-  return (
-    <section className={styles.collectionState}>
-      <span><Activity aria-hidden size={28} /></span>
-      <div>
-        <small>Collector connected</small>
-        <h2>Waiting for the first production visit</h2>
-        <p>
-          Operations reached Vercel successfully, but the selected period contains no page views.
-          This is a real zero from the source—not a missing-credential fallback.
-        </p>
-      </div>
-      <Link href={snapshot.dashboardUrl} target="_blank" rel="noreferrer">
-        Open Vercel Analytics <ExternalLink aria-hidden size={14} />
-      </Link>
-    </section>
-  );
-}
-
-function UnavailableAnalytics({ snapshot }: { snapshot: Exclude<AnalyticsSnapshot, ReadyAnalyticsSnapshot> }) {
-  const isConfiguration = snapshot.state === "unconfigured";
-  return (
-    <section className={styles.unavailable}>
-      <span className={styles.unavailableIcon}>{isConfiguration ? <Gauge aria-hidden size={27} /> : <Activity aria-hidden size={27} />}</span>
-      <div>
-        <span className={styles.kicker}>Secondary source · Vercel Web Analytics · {snapshot.projectName}</span>
-        <h2>{isConfiguration ? "Connect the aggregate reporting credential" : "The Vercel cross-check could not be refreshed"}</h2>
-        <p>{snapshot.message}</p>
-        {snapshot.missingKeys.length > 0 ? (
-          <div className={styles.requirements}>
-            {snapshot.missingKeys.map((key) => <code key={key}>{key}</code>)}
-          </div>
-        ) : null}
-        <p className={styles.truthNote}>The Operations-owned report above remains independent of this provider state.</p>
-      </div>
-      <Link href={snapshot.dashboardUrl} target="_blank" rel="noreferrer">
-        Open Vercel project <ExternalLink aria-hidden size={14} />
-      </Link>
-    </section>
-  );
-}
-
-function viewsPerVisitor(totals: AnalyticsTotals): string {
-  return totals.visitors > 0 ? (totals.pageviews / totals.visitors).toFixed(2) : "—";
-}
-
 /**
  * Purpose: Renders the first-class Phase 1 acquisition and collection-health workspace.
  * Parameters: snapshots supply authorized web metrics and the Clerk calendar-month count.
@@ -439,15 +288,13 @@ function viewsPerVisitor(totals: AnalyticsTotals): string {
  */
 export function AnalyticsWorkspace({
   snapshot,
-  firstPartySnapshot,
   signups,
 }: {
-  snapshot: AnalyticsSnapshot;
-  firstPartySnapshot: FirstPartyAnalyticsSnapshot;
+  snapshot: FirstPartyAnalyticsSnapshot;
   signups: ClerkSignupsSnapshot;
 }) {
-  const firstPartyReady = firstPartySnapshot.state === "ready";
-  const range = firstPartySnapshot.range;
+  const firstPartyReady = snapshot.state === "ready";
+  const range = snapshot.range;
   return (
     <>
       <PageHeading
@@ -456,9 +303,9 @@ export function AnalyticsWorkspace({
         description="Website traffic, acquisition sources, visible time, and Clerk signups"
         actions={
           <div className={styles.headingActions}>
-            <StatusBadge tone={firstPartyReady ? (firstPartySnapshot.sourceMode === "live" ? "green" : "purple") : "red"}>
+            <StatusBadge tone={firstPartyReady ? (snapshot.sourceMode === "live" ? "green" : "purple") : "red"}>
               {firstPartyReady
-                ? firstPartySnapshot.sourceMode === "live" ? "First-party ledger live" : "Preview sample"
+                ? snapshot.sourceMode === "live" ? "First-party ledger live" : "Preview sample"
                 : "Ledger unavailable"}
             </StatusBadge>
             <nav aria-label="Analytics date range" className={styles.rangePicker}>
@@ -485,111 +332,9 @@ export function AnalyticsWorkspace({
         <span>Shared Sixsmith Games directory</span>
       </section>
 
-      {firstPartySnapshot.state === "ready"
-        ? <FirstPartyReport snapshot={firstPartySnapshot} />
-        : <FirstPartyUnavailable snapshot={firstPartySnapshot} />}
-
-      <div className={styles.providerHeading}>
-        <div><span>Secondary provider cross-check</span><h2>Vercel Web Analytics</h2></div>
-        <p>Visitor estimates and browser/OS aggregates when the current Vercel plan exposes its reporting API.</p>
-      </div>
-
-      {snapshot.state !== "ready" ? <UnavailableAnalytics snapshot={snapshot} /> : (
-        <>
-          <section className={styles.sourceStrip}>
-            <span className={styles.liveMark}><ShieldCheck aria-hidden size={20} /></span>
-            <div><small>Secondary source</small><strong>Vercel aggregate cross-check</strong></div>
-            <span><Clock3 aria-hidden size={15} /> Through {formatDateTime(snapshot.dataThrough)}</span>
-            <span><Gauge aria-hidden size={15} /> Refreshes every {snapshot.cacheSeconds / 60} minutes</span>
-            <Link href={snapshot.dashboardUrl} target="_blank" rel="noreferrer">Source dashboard <ExternalLink aria-hidden size={13} /></Link>
-          </section>
-
-          {snapshot.totals.pageviews === 0 ? <EmptyAnalytics snapshot={snapshot} /> : (
-            <>
-          <section aria-label="Analytics summary" className={styles.metricGrid}>
-            <Metric
-              icon={UsersRound}
-              label="Anonymous visitors"
-              value={formatNumber(snapshot.totals.visitors)}
-              detail={`Unique within Vercel's daily privacy boundary · ${snapshot.rangeLabel}`}
-              comparison={{ current: snapshot.totals.visitors, previous: snapshot.previousTotals.visitors }}
-            />
-            <Metric
-              icon={Eye}
-              label="Page views"
-              value={formatNumber(snapshot.totals.pageviews)}
-              detail="Public routes only · queries and fragments removed"
-              comparison={{ current: snapshot.totals.pageviews, previous: snapshot.previousTotals.pageviews }}
-            />
-            <Metric
-              icon={Route}
-              label="Views per visitor"
-              value={viewsPerVisitor(snapshot.totals)}
-              detail="Directional engagement, not session duration"
-            />
-            <Metric
-              icon={CalendarDays}
-              label="Active days"
-              value={`${snapshot.activeDays} / ${ANALYTICS_RANGES[snapshot.range].days}`}
-              detail="Days with at least one production page view"
-            />
-          </section>
-
-          <section className={styles.trendPanel}>
-            <header className={styles.panelHeader}>
-              <div><span className={styles.sectionIcon}><BarChart3 aria-hidden size={18} /></span><div><h2>Traffic trend</h2><p>Daily production visitors and redacted public-page views</p></div></div>
-              <strong>{formatNumber(snapshot.totals.pageviews)} total views</strong>
-            </header>
-            <TrendChart snapshot={snapshot} />
-          </section>
-
-          <div className={styles.twoColumn}>
-            <section className={styles.panel}>
-              <header className={styles.panelHeader}><div><span className={styles.sectionIcon}><Route aria-hidden size={18} /></span><div><h2>Top routes</h2><p>Where attention lands on the public site</p></div></div></header>
-              <RankingTable rows={snapshot.routes} labelHeading="Route" emptyLabel="No route data is available yet." />
-            </section>
-            <section className={styles.panel}>
-              <header className={styles.panelHeader}><div><span className={styles.sectionIcon}><Link2 aria-hidden size={18} /></span><div><h2>Acquisition sources</h2><p>Referring hostname supplied by the visitor’s browser</p></div></div></header>
-              <RankingTable rows={snapshot.referrers} labelHeading="Referrer" emptyLabel="No referrer data is available yet." />
-            </section>
-          </div>
-
-          <div className={styles.breakdownGrid}>
-            <Breakdown title="Countries" icon={Globe2} rows={snapshot.countries} />
-            <Breakdown title="Devices" icon={Laptop2} rows={snapshot.devices} />
-            <Breakdown title="Operating systems" icon={Gauge} rows={snapshot.operatingSystems} />
-            <Breakdown title="Browsers" icon={Gauge} rows={snapshot.browsers} />
-          </div>
-
-          <div className={styles.twoColumnBottom}>
-            <section className={styles.panel}>
-              <header className={styles.panelHeader}><div><span className={styles.sectionIcon}><MousePointerClick aria-hidden size={18} /></span><div><h2>Campaign source tags</h2><p>{snapshot.utmSourcesEnabled ? "Allowlisted `utm_source` values when present" : "Requires Vercel Web Analytics Plus or Enterprise"}</p></div></div></header>
-              <RankingTable
-                rows={snapshot.utmSources}
-                labelHeading="UTM source"
-                emptyLabel={snapshot.utmSourcesEnabled
-                  ? "No UTM source data is available yet."
-                  : "UTM source reporting is disabled on the current Vercel plan."}
-              />
-            </section>
-            <section className={styles.boundaryPanel}>
-              <header><ShieldCheck aria-hidden size={21} /><div><h2>Phase 1 measurement boundary</h2><p>Maximum useful anonymous evidence before optional consent</p></div></header>
-              <div className={styles.boundaryColumns}>
-                <div><strong>Reported now</strong><ul><li>Visit time and daily trend</li><li>Redacted public routes</li><li>Referrers{snapshot.utmSourcesEnabled ? " and UTM source" : ""}</li><li>Country, device, OS/browser aggregates</li></ul></div>
-                <div><strong>Not claimed yet</strong><ul><li>Persistent person identity</li><li>Cross-day user history</li><li>Reliable active duration</li><li>Private product content</li></ul></div>
-              </div>
-              <footer>
-                <Activity aria-hidden size={16} />
-                {snapshot.customEvents.enabled
-                  ? `${formatNumber(snapshot.customEvents.total ?? 0)} allowlisted semantic events are included.`
-                  : "Semantic click events remain cost-gated until Vercel custom events are explicitly approved."}
-              </footer>
-            </section>
-          </div>
-            </>
-          )}
-        </>
-      )}
+      {snapshot.state === "ready"
+        ? <FirstPartyReport snapshot={snapshot} />
+        : <FirstPartyUnavailable snapshot={snapshot} />}
     </>
   );
 }

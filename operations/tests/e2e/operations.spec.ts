@@ -74,11 +74,7 @@ test("provides clickable and truthful integration settings", async ({ page }) =>
   await stripeControl.click();
   await expect(page.getByText("Existing Sixsmith Games Stripe account")).toBeVisible();
 
-  const analyticsControl = page.getByRole("button", { name: /Vercel Web Analytics/ });
-  await analyticsControl.click();
-  await expect(
-    page.getByText("Vercel Web Analytics for the sixsmithgames production project"),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: /Vercel Web Analytics/ })).toHaveCount(0);
 
   const viewport = await page.evaluate(() => ({
     clientWidth: document.documentElement.clientWidth,
@@ -103,7 +99,7 @@ test("renders first-class analytics with an explicit privacy boundary", async ({
   await expect(page.getByRole("heading", { name: "Four Star General acquisition and conversion" })).toBeVisible();
   await expect(page.getByText("itch.io-attributed views")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Measurement boundary", exact: true })).toBeVisible();
-  await expect(page.getByText("Phase 1 measurement boundary")).toBeVisible();
+  await expect(page.getByText("Vercel Web Analytics", { exact: true })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Analytics", exact: true })).toHaveAttribute(
     "aria-current",
     "page",
@@ -114,6 +110,10 @@ test("renders first-class analytics with an explicit privacy boundary", async ({
     scrollWidth: document.documentElement.scrollWidth,
   }));
   expect(viewport.scrollWidth).toBe(viewport.clientWidth);
+  const sevenDays = page.getByRole("link", { name: "7 days", exact: true });
+  await sevenDays.click();
+  await expect(sevenDays).toHaveAttribute("aria-current", "page");
+  await expect(page.getByRole("img", { name: /Daily first-party page views.*last 7 days/ })).toBeVisible();
 });
 
 test("reports source-authoritative product activity without masking source failures", async ({

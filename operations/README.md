@@ -3,9 +3,9 @@
 Private operations control plane for Sixsmith Games. The Stage 2 specification
 and supplied mockups are treated as the product contract.
 
-This is a separate Next.js project inside the existing SixsmithGames
-repository. The public website continues to deploy from the repository root;
-the operations Vercel project must use `operations` as its Root Directory.
+This is a separate Next.js project inside the SixsmithGames repository.
+The `sixsmith-operations` Cloudflare Worker builds from `operations` and
+also uses the shared `packages/product-activity-contracts` package.
 
 The application currently includes:
 
@@ -20,9 +20,6 @@ The application currently includes:
   and reports
 - Interactive Settings workspace with live Clerk, Neon, Stripe, GameMasterCraft,
   and Virtual Combat Simulator capability checks
-- First-class Analytics workspace backed by Vercel's production aggregate API,
-  with traffic trends, routes, referrers, UTM sources, geography, devices,
-  browsers, comparison periods, freshness, and explicit collection boundaries
 - Operations-owned first-party web analytics ledger for redacted page views,
   visible active time, allowlisted conversion clicks, itch.io attribution,
   consented session counts, and all-source registration context without IP
@@ -77,8 +74,15 @@ The intended production URL is:
 
 `https://operations.sixsmithgames.com`
 
-Configure these Vercel environment variables for Production, Preview, and
-Development as appropriate:
+Cloudflare Workers Builds uses `operations` as its root. The production
+build runs `npm ci`, `npm run test:unit`, and `npm run build:cloudflare`.
+The build watches `operations/**` and `packages/product-activity-contracts/**`
+from the repository root.
+Set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and
+`NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in` in the build environment. Keep
+server credentials in the Worker runtime bindings.
+
+Configure the following Worker runtime variables and secrets as appropriate:
 
 ```dotenv
 OPERATIONS_RUNTIME_MODE=connected
@@ -92,13 +96,6 @@ GMC_BASE_URL=https://gmcraft.sixsmithgames.com
 VCS_SERVICE_BASE_URL=https://virtualcombatsimulator-production.up.railway.app
 VCS_SERVICE_API_KEY=...
 VCS_SERVICE_OWNER_ID=user_...
-VERCEL_ANALYTICS_READ_TOKEN=vcp_...
-VERCEL_ANALYTICS_TEAM_ID=team_MV7H5Yr78mJD46i3lMjAMjOc
-VERCEL_ANALYTICS_PROJECT_ID=prj_4q3lkO9SwySPux5Br1TaLKbYv0eD
-VERCEL_ANALYTICS_PROJECT_NAME=sixsmithgames
-VERCEL_ANALYTICS_DASHBOARD_URL=https://vercel.com/sixsmithgames-rpgcombatsimulators-projects/sixsmithgames/analytics
-VERCEL_ANALYTICS_UTM_SOURCES_ENABLED=false
-VERCEL_ANALYTICS_CUSTOM_EVENTS_ENABLED=false
 ANALYTICS_INGEST_SECRET=
 PRODUCT_ACTIVITY_LEDGER_ENABLED=false
 PRODUCT_ACTIVITY_AUTO_SYNC_ENABLED=false
@@ -115,13 +112,6 @@ it does not create customers, change subscriptions, or mutate product data.
 `VCS_SERVICE_OWNER_ID` is optional when the Operations login email resolves in
 VCS. Set it to the owner's existing VCS Clerk user ID when the product account
 uses a legacy or different email mapping.
-
-`VERCEL_ANALYTICS_READ_TOKEN` is a server-only credential used only for
-read-only aggregate Web Analytics queries. Operations caches reports for 15
-minutes, requests only the production environment, and does not copy raw visit
-events into Neon. Missing or rejected credentials render an explicit source
-state instead of a misleading zero. Keep UTM source dimensions and custom
-events disabled until the required Vercel capability and spend are approved.
 
 `ANALYTICS_INGEST_SECRET` authenticates the public website's server-to-server
 `POST /api/v1/analytics/events` calls. The public browser never receives this
@@ -199,9 +189,6 @@ npm run db:migrate
 No paid service has been provisioned by this project.
 
 - Clerk Hobby and Neon Free can support the initial owner-only application.
-- The connected Vercel account and domain must be reviewed before deployment.
-- If Vercel requires a paid plan for this commercial use, deployment must wait
-  for explicit owner approval.
 - Email, accounting, social, and product connectors without approved read
   contracts remain deferred until credentials and permissions are intentionally
   supplied.
