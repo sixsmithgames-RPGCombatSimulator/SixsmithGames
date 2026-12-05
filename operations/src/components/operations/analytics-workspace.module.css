@@ -74,19 +74,12 @@
   font-size: 11px;
 }
 
-.sourceStrip > span:not(.liveMark),
-.sourceStrip > a {
+.sourceStrip > span:not(.liveMark) {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   color: #506074;
   font-size: 9px;
-}
-
-.sourceStrip > a {
-  margin-left: auto;
-  color: var(--blue);
-  font-weight: 700;
 }
 
 .metricGrid {
@@ -160,7 +153,6 @@
 
 .trendPanel,
 .panel,
-.breakdownCard,
 .boundaryPanel,
 .funnelPanel {
   min-width: 0;
@@ -232,38 +224,6 @@
   padding: 9px 12px;
 }
 
-.providerHeading {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 18px;
-  margin: 26px 0 10px;
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-}
-
-.providerHeading span {
-  color: var(--brand);
-  font-size: 8px;
-  font-weight: 800;
-  letter-spacing: .08em;
-  text-transform: uppercase;
-}
-
-.providerHeading h2 {
-  margin: 3px 0 0;
-  font-size: 16px;
-}
-
-.providerHeading p {
-  max-width: 540px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 9px;
-  line-height: 1.5;
-  text-align: right;
-}
-
 .panelHeader {
   display: flex;
   min-height: 62px;
@@ -288,7 +248,6 @@
 }
 
 .panelHeader h2,
-.breakdownCard h3,
 .boundaryPanel h2 {
   margin: 0;
   font-size: 12px;
@@ -377,17 +336,11 @@
   transform: translateX(-50%);
 }
 
-.twoColumn,
-.twoColumnBottom {
+.twoColumn {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 12px;
-}
-
-.twoColumnBottom {
-  align-items: stretch;
-  margin-bottom: 0;
 }
 
 .tableScroll {
@@ -450,79 +403,6 @@
   background: linear-gradient(90deg, var(--brand), #ed6b80);
 }
 
-.breakdownGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.breakdownCard {
-  padding: 12px;
-}
-
-.breakdownCard > header {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--brand);
-}
-
-.breakdownCard h3 { color: var(--ink); }
-
-.breakdownRows {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-top: 12px;
-}
-
-.breakdownRows > div {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: 2px 10px;
-}
-
-.breakdownRows > div > span:first-child {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-}
-
-.breakdownRows strong {
-  overflow: hidden;
-  font-size: 9px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.breakdownRows small {
-  color: var(--subtle);
-  font-size: 7px;
-}
-
-.breakdownValue {
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 700;
-}
-
-.breakdownRows i {
-  grid-column: 1 / -1;
-  height: 4px;
-  overflow: hidden;
-  border-radius: 3px;
-  background: #f0f2f6;
-}
-
-.breakdownRows i b {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #315fb7, #86a4dc);
-}
-
 .boundaryPanel {
   display: flex;
   flex-direction: column;
@@ -579,11 +459,10 @@
   padding: 24px 12px;
 }
 
-.collectionState,
 .unavailable {
   display: grid;
   min-height: 220px;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: center;
   gap: 18px;
   border: 1px solid var(--line);
@@ -593,18 +472,16 @@
   padding: 25px;
 }
 
-.collectionState > span,
 .unavailableIcon {
   display: grid;
   width: 52px;
   height: 52px;
   place-items: center;
   border-radius: 14px;
-  background: var(--green-soft);
-  color: var(--green);
+  background: var(--gold-soft);
+  color: var(--gold);
 }
 
-.collectionState small,
 .kicker {
   color: var(--brand);
   font-size: 8px;
@@ -613,54 +490,18 @@
   text-transform: uppercase;
 }
 
-.collectionState h2,
 .unavailable h2 {
   margin: 4px 0 6px;
   font-size: 18px;
   letter-spacing: -.03em;
 }
 
-.collectionState p,
 .unavailable p {
   max-width: 680px;
   margin: 0;
   color: var(--muted);
   font-size: 10px;
   line-height: 1.6;
-}
-
-.collectionState > a,
-.unavailable > a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  border-radius: 7px;
-  background: var(--brand);
-  color: white;
-  font-size: 9px;
-  font-weight: 750;
-  padding: 9px 12px;
-}
-
-.unavailableIcon {
-  background: var(--gold-soft);
-  color: var(--gold);
-}
-
-.requirements {
-  display: flex;
-  gap: 7px;
-  flex-wrap: wrap;
-  margin-top: 13px;
-}
-
-.requirements code {
-  border: 1px solid #f0dba1;
-  border-radius: 5px;
-  background: #fffaf0;
-  color: #785914;
-  font-size: 8px;
-  padding: 5px 7px;
 }
 
 .unavailable .truthNote {
@@ -672,23 +513,13 @@
 
 @media (max-width: 1180px) {
   .metricGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .breakdownGrid { grid-template-columns: 1fr 1fr; }
   .funnelGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
 @media (max-width: 820px) {
   .sourceStrip { align-items: flex-start; flex-wrap: wrap; }
-  .sourceStrip > a { margin-left: 0; }
-  .twoColumn,
-  .twoColumnBottom,
-  .breakdownGrid { grid-template-columns: 1fr; }
+  .twoColumn { grid-template-columns: 1fr; }
   .plot { height: 150px; }
-  .collectionState,
-  .unavailable { grid-template-columns: auto 1fr; }
-  .collectionState > a,
-  .unavailable > a { grid-column: 2; justify-self: start; }
-  .providerHeading { align-items: flex-start; flex-direction: column; }
-  .providerHeading p { text-align: left; }
 }
 
 @media (max-width: 560px) {
@@ -699,10 +530,7 @@
   .sourceStrip > span:not(.liveMark) { width: 100%; }
   .panelHeader { align-items: flex-start; flex-direction: column; }
   .boundaryColumns { grid-template-columns: 1fr; gap: 10px; }
-  .collectionState,
   .unavailable { grid-template-columns: 1fr; }
-  .collectionState > a,
-  .unavailable > a { grid-column: 1; }
   .dayColumn small { display: none; }
   .funnelGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

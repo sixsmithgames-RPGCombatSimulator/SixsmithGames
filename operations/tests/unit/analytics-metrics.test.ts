@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getSignupWindow, summarizeEngagement } from "../../src/lib/integrations/analytics-metrics";
+import { getSignupWindow, resolveAnalyticsRange, summarizeEngagement } from "../../src/lib/integrations/analytics-metrics";
+
+test("analytics uses a supported range and defaults to 30 days for unrecognized queries", () => {
+  assert.equal(resolveAnalyticsRange("7d"), "7d");
+  assert.equal(resolveAnalyticsRange(["90d", "7d"]), "90d");
+  assert.equal(resolveAnalyticsRange("constructor"), "30d");
+  assert.equal(resolveAnalyticsRange(undefined), "30d");
+});
 
 test("Clerk month-to-date uses Eastern midnight before the fall clock change and at the December boundary", () => {
   const beforeDecember = new Date("2026-12-01T04:59:59.999Z");

@@ -14,7 +14,12 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "dev:vinext": "vite dev --port 3001",
+    "build:vinext": "vite build",
+    "build:cloudflare": "cf build",
+    "start:vinext": "vite preview",
+    "deploy:vinext": "vinext-cloudflare deploy"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.6.3",
@@ -22,10 +27,13 @@
     "drizzle-orm": "^0.45.2",
     "lucide-react": "^1.28.0",
     "next": "16.2.12",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
+    "react": "latest",
+    "react-dom": "latest",
     "server-only": "^0.0.1",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "vinext": "latest",
+    "react-server-dom-webpack": "latest",
+    "@vinext/cloudflare": "latest"
   },
   "devDependencies": {
     "@playwright/test": "^1.62.0",
@@ -38,7 +46,14 @@
     "eslint-config-next": "16.2.12",
     "tailwindcss": "^4",
     "tsx": "^4.23.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vite": "8.3.0",
+    "@vitejs/plugin-react": "latest",
+    "@vitejs/plugin-rsc": "latest",
+    "@cloudflare/vite-plugin": "beta",
+    "cf": "latest",
+    "vite-css-modules": "latest",
+    "postcss": "8.5.25"
   },
   "overrides": {
     "brace-expansion": "5.0.9",
@@ -46,5 +61,7 @@
     "minimatch": "10.2.6",
     "postcss": "8.5.25",
     "sharp": "0.35.3"
-  }
+  },
+  "type": "module",
+  "packageManager": "npm@11.6.2"
 }

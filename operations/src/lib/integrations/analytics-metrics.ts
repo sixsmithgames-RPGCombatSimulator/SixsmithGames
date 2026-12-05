@@ -1,3 +1,19 @@
+export const ANALYTICS_RANGES = {
+  "7d": { days: 7, label: "7 days" },
+  "30d": { days: 30, label: "30 days" },
+  "90d": { days: 90, label: "90 days" },
+} as const;
+
+export type AnalyticsRange = keyof typeof ANALYTICS_RANGES;
+
+/** Selects a supported reporting window, defaulting to 30 days for unknown values. */
+export function resolveAnalyticsRange(value: string | string[] | undefined): AnalyticsRange {
+  const candidate = Array.isArray(value) ? value[0] : value;
+  return candidate && Object.hasOwn(ANALYTICS_RANGES, candidate)
+    ? (candidate as AnalyticsRange)
+    : "30d";
+}
+
 const easternMonth = new Intl.DateTimeFormat("en-US", {
   timeZone: "America/New_York",
   year: "numeric",

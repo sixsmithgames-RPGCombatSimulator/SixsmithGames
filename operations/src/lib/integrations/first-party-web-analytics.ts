@@ -4,11 +4,11 @@ import { and, eq, gte, lte } from "drizzle-orm";
 
 import { databaseIsConfigured, getDatabase } from "@/db/client";
 import { WEB_ANALYTICS_EVENTS } from "@/db/schema";
-import { summarizeEngagement } from "@/lib/integrations/analytics-metrics";
 import {
   ANALYTICS_RANGES,
+  summarizeEngagement,
   type AnalyticsRange,
-} from "@/lib/integrations/vercel-web-analytics";
+} from "@/lib/integrations/analytics-metrics";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const RETENTION_DAYS = 120;
@@ -200,8 +200,7 @@ function buildReadySnapshot(
 }
 
 /**
- * Purpose: Builds the Operations-owned website report without relying on a
- * paid Vercel analytics API.
+ * Purpose: Builds the website report from the Operations event ledger.
  * Parameters: range selects a 7, 30, or 90 day current/comparison window.
  * Returns: Live aggregates or an explicit configuration/source error.
  * Side effects: Reads privacy-minimized production website events.
