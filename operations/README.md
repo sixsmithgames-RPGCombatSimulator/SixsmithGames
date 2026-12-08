@@ -11,6 +11,8 @@ The application currently includes:
 
 - Executive dashboard with critical work, subscriber health, growth, products,
   support, financials, and integration freshness
+- Division scorecard showing dated commitments, accountable posts, production
+  evidence, and the seven divisional measures
 - Searchable normalized customer directory and Customer 360
 - Versioned campaign planning, schedule, performance, budget, and approval view
 - Stripe → Clerk → product-access entitlement reconciliation with expected and
@@ -156,6 +158,21 @@ preview deployment is intentionally rejected.
 
 After deployment, `GET /api/v1/health` verifies the connected runtime contract,
 Clerk configuration, and a live Neon query without exposing credentials.
+
+### Division scorecard
+
+The dashboard shows the next dated work. The **Division Scorecard** page shows
+each division's result, next action, source references and current reporting period.
+Weeks are Monday to Sunday in Tampa. Paid-customer churn uses the last closed
+calendar month. The numbers require period-matched source records. The existing
+Stripe feed provides supporting evidence for subscriptions and payments. Studio
+cohorts, settlement identity coverage and statement reconciliation each have
+separate evidence requirements.
+
+In connected mode, the signed-in Operations owner can import the reviewed executive
+report's scorecard JSON. Preview mode is read-only. The first successful import
+creates its own Neon table. Imports preserve prior report revisions, and an exact
+retry does not add a row. Keep private report packets out of the repository.
 
 ## Database choice
 

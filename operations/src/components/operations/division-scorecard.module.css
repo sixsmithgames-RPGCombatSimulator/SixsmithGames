@@ -1,0 +1,77 @@
+.overview, .card, .import {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+
+.overview { margin-block: 0 18px; padding: 18px 20px; }
+.overviewHeader, .cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.overviewHeader { flex-wrap: wrap; }
+.overviewHeader h2, .cardHeader h2 { margin: 0; font-size: 1.06rem; }
+.overviewHeader p, .cardHeader p, .cardHeader span, .work small, .measure small, .evidence small {
+  color: var(--muted);
+  font-size: .8rem;
+}
+.overviewHeader p, .cardHeader p { margin: 4px 0 0; }
+.overviewHeader a, .dueList a, .work a, .evidence a, .sources a {
+  color: var(--blue);
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.overviewHeader a { display: inline-flex; align-items: center; gap: 6px; }
+.dueList, .evidence ul { margin: 12px 0 0; padding: 0; list-style: none; }
+.dueList li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: start;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+.dueList li > svg { margin-top: 2px; color: var(--muted); }
+.dueList small, .evidence small { display: block; margin-top: 3px; color: var(--muted); }
+.empty { margin: 12px 0 0; color: var(--muted); font-size: .84rem; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 20px; }
+.card { display: flex; flex-direction: column; padding: 17px; scroll-margin-top: 88px; overflow-wrap: anywhere; }
+.measure {
+  display: grid;
+  gap: 2px;
+  margin: 13px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas);
+}
+.measure p { margin: 0; font-weight: 650; font-size: .86rem; }
+.measure strong { font-size: 1.4rem; }
+.measure span { font-size: .83rem; }
+.work { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-block: 13px; }
+.work h3 { margin: 0 0 4px; font-size: .84rem; }
+.work p { margin: 0; font-size: .83rem; line-height: 1.52; }
+.work small, .work a { display: block; margin-top: 6px; }
+.work a, .evidence a { font-size: .83rem; }
+.work small + span { margin-top: 4px; }
+.evidence { margin-top: auto; padding-top: 9px; border-top: 1px solid var(--line); font-size: .86rem; }
+.evidence summary, .import summary { width: fit-content; cursor: pointer; font-weight: 650; }
+.evidence p, .evidence li { margin-block: 8px; }
+.sources { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+.sources a { flex: 1 1 185px; padding: 11px; border: 1px solid var(--line); border-radius: 8px; }
+.sources span { display: block; font-size: .79rem; font-weight: normal; color: var(--muted); }
+.import { padding: 13px 18px; margin-bottom: 18px; }
+.import form { display: grid; gap: 8px; margin-top: 10px; justify-items: start; }
+.import input { max-width: 100%; }
+.notice { margin-block: 0 14px; color: var(--ink); }
+@media (max-width: 840px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 470px) {
+  .work { grid-template-columns: 1fr; }
+  .overview { padding-inline: 14px; }
+  .dueList li { grid-template-columns: auto minmax(0, 1fr); }
+  .dueList li > :last-child:not(div) { grid-column: 2; justify-self: start; }
+}

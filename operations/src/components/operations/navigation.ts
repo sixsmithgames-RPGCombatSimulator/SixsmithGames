@@ -8,6 +8,7 @@ import {
   Headphones,
   LayoutDashboard,
   LineChart,
+  ListChecks,
   Megaphone,
   ReceiptText,
   ScrollText,
@@ -30,6 +31,13 @@ export const OPERATIONS_NAVIGATION: NavigationItem[] = [
     activePrefix: "/dashboard",
     icon: LayoutDashboard,
     description: "Executive operating snapshot",
+  },
+  {
+    label: "Division Scorecard",
+    href: "/division-scorecard",
+    activePrefix: "/division-scorecard",
+    icon: ListChecks,
+    description: "Division results, due work, owners and evidence",
   },
   {
     label: "Analytics",

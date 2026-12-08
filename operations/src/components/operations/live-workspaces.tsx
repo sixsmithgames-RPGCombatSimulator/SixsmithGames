@@ -7,6 +7,8 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { PageHeading, StatusBadge } from "@/components/operations/ui";
+import { DivisionScorecardOverview } from "@/components/operations/division-scorecard";
+import type { ScorecardRead } from "@/lib/scorecard/store";
 import type {
   LiveCustomer,
   LiveOperationsSnapshot,
@@ -95,7 +97,7 @@ function SourceList({ sources }: { sources: LiveSourceSummary[] }) {
 }
 
 /** Purpose: Renders a source-backed executive view using only current Stripe, Clerk, and Neon reads. */
-export function LiveDashboard({ snapshot }: WorkspaceProps) {
+export function LiveDashboard({ snapshot, scorecard }: WorkspaceProps & { scorecard: ScorecardRead }) {
   const currency = snapshot.totals.currency;
 
   return (
@@ -105,6 +107,7 @@ export function LiveDashboard({ snapshot }: WorkspaceProps) {
         description="Current billing, identity, catalog, and internal workflow state"
         actions={<Freshness checkedAt={snapshot.checkedAt} />}
       />
+      <DivisionScorecardOverview data={scorecard} />
       <section aria-label="Live operating metrics" className={styles.metricGrid}>
         <Link className={styles.metric} href="/subscriptions/reconciliation">
           <span>Active subscribers</span>
