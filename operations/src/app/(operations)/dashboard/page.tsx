@@ -3,7 +3,9 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, CircleAlert } from "lucide-react";
 import { getDashboardData } from "@/data/operations";
 import { LiveDashboard } from "@/components/operations/live-workspaces";
+import { DivisionScorecardOverview } from "@/components/operations/division-scorecard";
 import { getLiveOperationsSnapshot } from "@/lib/operations/live-snapshot";
+import { readScorecard } from "@/lib/scorecard/store";
 import type { Severity, Tone } from "@/data/operations-types";
 import {
   ConnectedEmptyState,
@@ -35,7 +37,8 @@ export default async function DashboardPage() {
   const { data, isPreview } = await getDashboardData();
 
   if (!isPreview) {
-    return <LiveDashboard snapshot={await getLiveOperationsSnapshot()} />;
+    const [snapshot, scorecard] = await Promise.all([getLiveOperationsSnapshot(), readScorecard()]);
+    return <LiveDashboard snapshot={snapshot} scorecard={scorecard} />;
   }
 
   if (!data) {
@@ -57,6 +60,7 @@ export default async function DashboardPage() {
         description="One operating picture across revenue, customers, products, and execution"
         actions={<span className="snapshot-label">{data.snapshotLabel}</span>}
       />
+      <DivisionScorecardOverview data={{ reports: [], state: "waiting", isPreview: true }} />
 
       <section aria-label="Key operating metrics" className="metric-grid six-up">
         {data.metrics.map((metric) => (
