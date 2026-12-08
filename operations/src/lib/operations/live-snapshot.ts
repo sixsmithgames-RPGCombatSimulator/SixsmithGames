@@ -246,6 +246,14 @@ async function fetchStripeList<T>(
   resource: string,
   initialParams: URLSearchParams = new URLSearchParams(),
 ): Promise<T[]> {
+  return (await readStripeList<T>(resource, initialParams)).records;
+}
+
+/** Reports whether pagination exhausted the filtered source. */
+export async function readStripeList<T>(
+  resource: string,
+  initialParams: URLSearchParams = new URLSearchParams(),
+): Promise<{ records: T[]; complete: boolean }> {
   const secretKey = process.env.STRIPE_SECRET_KEY?.trim();
 
   if (!secretKey) {
@@ -275,9 +283,7 @@ async function fetchStripeList<T>(
     const payload = (await response.json()) as StripeList<T>;
     records.push(...payload.data);
 
-    if (!payload.has_more || payload.data.length === 0) {
-      break;
-    }
+    if (!payload.has_more) return { records, complete: true };
 
     const lastRecord = payload.data.at(-1) as { id?: string } | undefined;
     if (!lastRecord?.id) {
@@ -286,7 +292,7 @@ async function fetchStripeList<T>(
     startingAfter = lastRecord.id;
   }
 
-  return records;
+  return { records, complete: false };
 }
 
 /**

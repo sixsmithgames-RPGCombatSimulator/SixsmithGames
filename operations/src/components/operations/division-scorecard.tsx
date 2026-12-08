@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { ArrowRight, CalendarClock } from "lucide-react";
 import { StatusBadge } from "@/components/operations/ui";
-import type { LiveOperationsSnapshot } from "@/lib/operations/live-snapshot";
 import { closedPeriod, DIVISIONS, metricLabel, tampaDate, type DivisionResult } from "@/lib/scorecard/model";
+import type { FinanceMetric } from "@/lib/scorecard/finance-model";
 import type { ScorecardRead } from "@/lib/scorecard/store";
+import type { StripeHistory } from "@/lib/scorecard/stripe-history";
 import styles from "./division-scorecard.module.css";
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
@@ -63,18 +64,21 @@ export function DivisionScorecardOverview({ data, detailed = false }: { data: Sc
 }
 
 /** Renders seven division results, separating closed-period metrics from current accomplishments. */
-export function DivisionResults({ data }: { data: ScorecardRead }) {
+export function DivisionResults({ data, financeMetrics = [] }: { data: ScorecardRead; financeMetrics?: FinanceMetric[] }) {
   const latest = data.reports[0];
   const today = tampaDate();
   return (
     <div className={styles.grid} aria-label="Seven division results">
       {DIVISIONS.map((division) => {
         const row = latest?.divisions.find((item) => item.division === division.number);
-        const metric = row?.metric;
-        const period = metric ?? closedPeriod(today, division.number === 2);
-        const prior = data.reports.flatMap((report) => report.divisions)
-          .find((item) => item.division === division.number && item.metric.end < period.start && item.metric.state === "measured");
-        const metricCurrent = period.end === closedPeriod(today, division.number === 2).end;
+        const current = closedPeriod(today, division.number === 2);
+        const finance = financeMetrics.find((item) => item.division === division.number && item.metric.end === current.end);
+        const metric = finance?.metric ?? row?.metric;
+        const period = metric ?? current;
+        const history = [...financeMetrics, ...data.reports.flatMap((report) => report.divisions)];
+        const prior = history.filter((item) => item.division === division.number && item.metric.end < period.start && item.metric.state === "measured")
+          .sort((a, b) => b.metric.end.localeCompare(a.metric.end))[0];
+        const metricCurrent = period.end === current.end;
         return (
           <article className={styles.card} id={"division-" + division.number} key={division.number}>
             <header className={styles.cardHeader}>
@@ -95,6 +99,7 @@ export function DivisionResults({ data }: { data: ScorecardRead }) {
                 <span>{metric.numerator} lost / {metric.denominator} opening customers</span>}
               {division.unit === "ratio" && <span>{division.basis}</span>}
               <small>{shortDate(period.start)} to {shortDate(period.end)} · {division.number === 2 ? "Monthly" : "Weekly"}</small>
+              {finance && <small>Reviewed financial evidence · {shortDate(tampaDate(new Date(finance.reviewedAt)))}</small>}
               {metric && metric.state !== "measured" && <small>{metric.note}</small>}
             </div>
             <div className={styles.work}>
@@ -129,30 +134,30 @@ export function DivisionResults({ data }: { data: ScorecardRead }) {
   );
 }
 
-/**
- * Shows the existing billing feed next to the measures it can help substantiate.
- * Stripe's current snapshot does not establish studio-wide cohorts or bank close.
- */
-export function BillingEvidence({ snapshot }: { snapshot: LiveOperationsSnapshot | null }) {
-  const source = snapshot?.sources.find((item) => item.key === "stripe");
-  const live = source?.state === "connected" || source?.state === "empty";
-  const active = snapshot?.subscriptions.filter((row) => row.status.toLowerCase() === "active").length ?? 0;
-  const netPositive = snapshot?.payments.filter((row) => row.status === "succeeded" && row.grossCents > row.refundedCents).length ?? 0;
+/** Shows period-specific read-only billing evidence and links to each supporting workspace. */
+export function BillingEvidence({ stripe }: { stripe: StripeHistory | null }) {
+  const sources = [stripe?.subscriptions, stripe?.settlements, stripe?.payouts];
+  const connected = sources.every((source) => source?.complete);
+  const status = connected ? "Stripe connected" : sources.some(Boolean) ? "Stripe partial" : "Stripe unavailable";
+  function label(source: StripeHistory["subscriptions"] | undefined, scope: string) {
+    if (!source) return "Source pending";
+    return (source.complete ? "" : "At least ") + source.count + " " + scope;
+  }
   return (
     <section className={styles.overview} aria-labelledby="billing-evidence">
       <div className={styles.overviewHeader}>
         <div>
           <h2 id="billing-evidence">Billing evidence</h2>
-          <p>Dissemination, Treasury, and Public{snapshot ? " · checked " + shortDate(tampaDate(new Date(snapshot.checkedAt))) : ""}</p>
+          <p>{stripe ? "Payments and payouts from " + shortDate(stripe.week.start) + " to " + shortDate(stripe.week.end) : "Historical source checks"}</p>
         </div>
-        <StatusBadge tone={live ? "green" : "orange"}>{live ? "Stripe connected" : "Stripe unavailable"}</StatusBadge>
+        <StatusBadge tone={connected ? "green" : "orange"}>{status}</StatusBadge>
       </div>
       <div className={styles.sources}>
-        <Link href="/subscriptions/reconciliation">Subscriptions <span>{live ? active + " active Stripe records" : "Source pending"}</span></Link>
-        <Link href="/accounting">Accounting <span>{live ? "Open Stripe fees and refunds" : "Source pending"}</span></Link>
-        <Link href="/orders">Payments <span>{live ? netPositive + " positive charges in the retrieved window" : "Source pending"}</span></Link>
+        <Link href="/subscriptions/reconciliation">Subscriptions <span>{label(stripe?.subscriptions, "Stripe subscriptions across all statuses")}</span></Link>
+        <Link href="/orders">Payments <span>{label(stripe?.settlements, "positive Stripe payments available in balance")}</span></Link>
+        <Link href="/accounting">Payouts <span>{label(stripe?.payouts, "Stripe payouts created")}</span></Link>
       </div>
-      <p className={styles.empty}>The studio counts require paid-access history, settled payment identities across channels, or a reconciled statement close.</p>
+      <p className={styles.empty}>The division cards show reviewed Patreon and other channel records, customer matches, and the bank statement close as each period is verified.</p>
     </section>
   );
 }

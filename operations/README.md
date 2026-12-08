@@ -164,15 +164,28 @@ Clerk configuration, and a live Neon query without exposing credentials.
 The dashboard shows the next dated work. The **Division Scorecard** page shows
 each division's result, next action, source references and current reporting period.
 Weeks are Monday to Sunday in Tampa. Paid-customer churn uses the last closed
-calendar month. The numbers require period-matched source records. The existing
-Stripe feed provides supporting evidence for subscriptions and payments. Studio
-cohorts, settlement identity coverage and statement reconciliation each have
-separate evidence requirements.
+calendar month. Billing evidence reads the live Stripe subscription history,
+payments available in Stripe balance for the last closed week, and payouts created
+in that week. The division cards use reviewed evidence to measure the studio-wide
+results.
 
 In connected mode, the signed-in Operations owner can import the reviewed executive
 report's scorecard JSON. Preview mode is read-only. The first successful import
 creates its own Neon table. Imports preserve prior report revisions, and an exact
 retry does not add a row. Keep private report packets out of the repository.
+
+Use **Import reviewed financial evidence** to publish one period at a time.
+Each version 1 packet identifies `sixsmith-games`, the Tampa period, and the
+review timestamp. See the [financial evidence schema](src/lib/scorecard/finance-model.ts).
+
+| Packet | Evidence to prepare |
+| --- | --- |
+| `paid-access` | Paid access at both boundaries from Stripe, Patreon, and any other recurring channel in use. Use the same reviewed pseudonymous customer key across channels. |
+| `purchases` | Settled payment history from inception through period end for Stripe, Patreon, Fourthwall and itch.io, plus any other active channel. Include full reversals against the original payments and use studio-wide pseudonymous customer keys. |
+| `statement-close` | Statement and ledger references, the agreed close deadline, and each statement transaction due during the week with its confirmed ledger match and verification timestamp or an empty match. |
+
+Mark partial coverage explicitly and keep the original exports in private storage.
+The scorecard stores only the resulting measure and source references in Neon.
 
 ## Database choice
 

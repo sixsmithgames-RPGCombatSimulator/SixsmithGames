@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAuthorizedOperationsUser } from "@/lib/auth/authorized-user";
+import { calculateFinanceMetric, financeEvidenceSchema, type FinanceMetric } from "@/lib/scorecard/finance-model";
+import { saveFinanceMetric } from "@/lib/scorecard/finance-store";
 import { scorecardSchema, tampaDate } from "@/lib/scorecard/model";
 import { publishScorecard } from "@/lib/scorecard/store";
 
@@ -41,4 +43,30 @@ export async function importDivisionEvidence(form: FormData): Promise<never> {
     revalidatePath("/dashboard");
   }
   redirect(PATH + "?import=" + status);
+}
+
+/** Converts reviewed private source rows to one verified scorecard aggregate and drops the raw input. */
+export async function importFinanceEvidence(form: FormData): Promise<never> {
+  const user = await requireAuthorizedOperationsUser();
+  if (user.isPreview) redirect(PATH + "?finance=unavailable");
+
+  const file = form.get("finance-packet");
+  if (typeof file === "string" || !file || file.size > 750_000 || file.size === 0) {
+    redirect(PATH + "?finance=invalid");
+  }
+  let metric: FinanceMetric;
+  try {
+    const packet = financeEvidenceSchema.parse(JSON.parse((await file.text()).replace(/^\uFEFF/, "")));
+    metric = calculateFinanceMetric(packet);
+  } catch {
+    redirect(PATH + "?finance=invalid");
+  }
+  let status: string;
+  try {
+    status = await saveFinanceMetric(metric);
+  } catch {
+    status = "unavailable";
+  }
+  if (status === "saved") revalidatePath(PATH);
+  redirect(PATH + "?finance=" + status);
 }
