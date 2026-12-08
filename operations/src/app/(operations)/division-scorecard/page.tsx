@@ -3,9 +3,10 @@ import Link from "next/link";
 import { BillingEvidence, DivisionResults, DivisionScorecardOverview } from "@/components/operations/division-scorecard";
 import styles from "@/components/operations/division-scorecard.module.css";
 import { PageHeading } from "@/components/operations/ui";
-import { getLiveOperationsSnapshot } from "@/lib/operations/live-snapshot";
+import { readFinanceMetrics } from "@/lib/scorecard/finance-store";
 import { readScorecard } from "@/lib/scorecard/store";
-import { importDivisionEvidence } from "./actions";
+import { readStripeHistory } from "@/lib/scorecard/stripe-history";
+import { importDivisionEvidence, importFinanceEvidence } from "./actions";
 
 export const metadata: Metadata = { title: "Division Scorecard" };
 
@@ -17,12 +18,23 @@ const IMPORT_MESSAGES: Record<string, string> = {
   unavailable: "The evidence could not be saved. Existing reports are preserved. Try again when storage is available.",
 };
 
+const FINANCE_MESSAGES: Record<string, string> = {
+  saved: "Reviewed financial evidence published.",
+  duplicate: "This financial evidence is already on the scorecard.",
+  conflict: "This review date already has a different result. Use the date of the revised review.",
+  invalid: "The file has an invalid format, reporting period, or evidence record.",
+  unavailable: "Financial evidence storage is unavailable. Previous reviews are preserved.",
+};
+
 /** Runs the owner-only scorecard, including native Operations evidence and reviewed executive reports. */
-export default async function DivisionScorecardPage({ searchParams }: { searchParams: Promise<{ import?: string }> }) {
-  const data = await readScorecard();
-  const params = await searchParams;
+export default async function DivisionScorecardPage({ searchParams }: {
+  searchParams: Promise<{ import?: string; finance?: string }>;
+}) {
+  const [data, financial, stripe, params] = await Promise.all([
+    readScorecard(), readFinanceMetrics(), readStripeHistory(), searchParams,
+  ]);
   const message = params.import && Object.hasOwn(IMPORT_MESSAGES, params.import) ? IMPORT_MESSAGES[params.import] : "";
-  const snapshot = data.isPreview ? null : await getLiveOperationsSnapshot().catch(() => null);
+  const financeMessage = params.finance && Object.hasOwn(FINANCE_MESSAGES, params.finance) ? FINANCE_MESSAGES[params.finance] : "";
   return (
     <>
       <PageHeading
@@ -31,9 +43,23 @@ export default async function DivisionScorecardPage({ searchParams }: { searchPa
         actions={data.reports[0]?.board ? <Link href={data.reports[0].board}>Sixsmith Games org board</Link> : undefined}
       />
       {message && <p className={styles.notice} role="status">{message}</p>}
+      {(financeMessage || financial.unavailable) && (
+        <p className={styles.notice} role="status">{financeMessage || FINANCE_MESSAGES.unavailable}</p>
+      )}
       <DivisionScorecardOverview data={data} detailed />
-      <DivisionResults data={data} />
-      {!data.isPreview && <BillingEvidence snapshot={snapshot} />}
+      <DivisionResults data={data} financeMetrics={financial.metrics} />
+      {!data.isPreview && <BillingEvidence stripe={stripe} />}
+      {!data.isPreview && (
+        <details className={styles.import}>
+          <summary>Import reviewed financial evidence</summary>
+          <form action={importFinanceEvidence}>
+            <p>Use a reviewed JSON file for paid access, settled purchase history, or a reconciled statement close.</p>
+            <label htmlFor="finance-packet">Financial evidence JSON</label>
+            <input id="finance-packet" name="finance-packet" type="file" accept="application/json,.json" required />
+            <button className="button button-primary" type="submit">Publish financial evidence</button>
+          </form>
+        </details>
+      )}
       {!data.isPreview && (
         <details className={styles.import}>
           <summary>Import reviewed evidence</summary>
