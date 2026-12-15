@@ -30,6 +30,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/blog',
     '/articles',
     '/privacy',
+    '/wisp/privacy',
     '/terms',
     '/apps/gamemastercraft',
     '/apps/virtual-combat-simulator',

@@ -31,6 +31,7 @@ export const publicRoutes = [
   '/merch/claim',
   '/pricing',
   '/privacy',
+  '/wisp/privacy',
   '/sign-in',
   '/sign-up',
   '/start-here',
