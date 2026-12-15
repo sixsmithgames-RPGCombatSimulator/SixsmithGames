@@ -15,6 +15,8 @@ import { PageHeading, StatusBadge } from "@/components/operations/ui";
 import { LiveSectionWorkspace } from "@/components/operations/live-workspaces";
 import { requireAuthorizedOperationsUser } from "@/lib/auth/authorized-user";
 import { getLiveOperationsSnapshot } from "@/lib/operations/live-snapshot";
+import { readGrowth } from "@/lib/growth/store";
+import { Growth } from "@/components/operations/growth";
 
 interface SectionPageProps {
   params: Promise<{ section: string }>;
@@ -98,6 +100,11 @@ export default async function SectionPage({ params }: SectionPageProps) {
 
   const user = await requireAuthorizedOperationsUser();
   const Icon = configuration.icon;
+
+  if (section === "marketing" && (user.isPreview || process.env.GROWTH_PILOT === "enabled")) {
+    const report = await readGrowth();
+    return report ? <Growth report={report} /> : <section className="panel" role="alert"><h1>Marketing</h1><p>Growth storage unavailable. Check the pilot migration and database before editing.</p></section>;
+  }
 
   if (!user.isPreview) {
     return (
