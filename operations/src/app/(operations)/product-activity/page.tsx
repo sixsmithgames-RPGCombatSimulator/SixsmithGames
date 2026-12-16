@@ -3,7 +3,6 @@ import { ProductActivityWorkspace } from "@/components/operations/product-activi
 import { requireAuthorizedOperationsUser } from "@/lib/auth/authorized-user";
 import { getBattleRoomCounts } from "@/lib/product-activity/battle-room-counts";
 import { getProductActivityPortfolioSnapshot } from "@/lib/product-activity/read-model";
-import { getOperationsRuntimeConfig } from "@/lib/runtime-config";
 
 export const dynamic = "force-dynamic";
 
@@ -28,7 +27,8 @@ export default async function ProductActivityPage({ searchParams }: ProductActiv
     getProductActivityPortfolioSnapshot(),
     getBattleRoomCounts({
       preview: owner.isPreview,
-      production: getOperationsRuntimeConfig().isVercelProduction,
+      // Match Operations health on Workers while respecting explicit Vercel previews.
+      production: (process.env.VERCEL_ENV || process.env.NODE_ENV) === "production",
       origin: process.env.VCS_SERVICE_BASE_URL,
       token: process.env.VCS_ROOM_COUNTS_READ_TOKEN,
     }),

@@ -53,10 +53,11 @@ export async function getBattleRoomCounts({
     const response = await fetch(new URL("/api/service/operations/v1/battle-room-counts", url), {
       headers: { Authorization: `Bearer ${token.trim()}` },
       cache: "no-store",
-      redirect: "error",
+      // Workers reject redirect "error". Never forward the scoped token to a redirect.
+      redirect: "manual",
       signal: AbortSignal.timeout(3500),
     });
-    if (!response.ok) return { state: "unavailable" };
+    if (!response.ok || response.redirected) return { state: "unavailable" };
     const decoded = roomCountsResponse.safeParse(await response.json());
     if (!decoded.success || decoded.data.environment !== (production ? "production" : "test")) {
       return { state: "unavailable" };
