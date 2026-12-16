@@ -21,7 +21,8 @@ test("reads VCS aggregate totals and keeps unavailable data separate from zero",
   let response = Response.json(report);
   const request = t.mock.method(globalThis, "fetch", async (...[url, init]: Parameters<typeof fetch>) => {
     assert.equal(String(url), "https://vcs-service.example/api/service/operations/v1/battle-room-counts");
-    assert.equal(init?.redirect, "error");
+    assert.equal(init?.redirect, "manual");
+    assert.equal(init?.cache, "no-store");
     assert.equal(new Headers(init?.headers).get("Authorization"), `Bearer ${options.token}`);
     return response;
   });
@@ -42,6 +43,10 @@ test("reads VCS aggregate totals and keeps unavailable data separate from zero",
   assert.deepEqual(await getBattleRoomCounts(options), { state: "unavailable" });
   response = new Response(null, { status: 503 });
   assert.deepEqual(await getBattleRoomCounts(options), { state: "unavailable" });
+  const before = request.mock.callCount();
+  response = Response.redirect("https://other.example.invalid/", 307);
+  assert.deepEqual(await getBattleRoomCounts(options), { state: "unavailable" });
+  assert.equal(request.mock.callCount(), before + 1);
   response = Response.json({ ...report, from: report.to, coverageStart: report.to, counts: null });
   assert.deepEqual(await getBattleRoomCounts(options), { state: "collecting", coverageStart: report.to });
 });
