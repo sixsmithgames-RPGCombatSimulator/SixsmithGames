@@ -1,3 +1,4 @@
+import { growthEnabled, GROWTH_RELEASE } from "@/lib/growth/release";
 import {
   databaseIsConfigured,
   getDatabase,
@@ -113,6 +114,7 @@ export async function GET(): Promise<Response> {
           clerk: clerkConfigured ? "configured" : "missing",
           database,
           productActivity,
+          growth: growthEnabled() ? GROWTH_RELEASE : "disabled",
         },
       },
       meta: {

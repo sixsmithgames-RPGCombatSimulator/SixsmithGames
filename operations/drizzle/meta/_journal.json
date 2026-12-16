@@ -22,6 +22,13 @@
       "when": 1791091483026,
       "tag": "0002_careful_namora",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797370794492,
+      "tag": "0003_growth_pilot",
+      "breakpoints": true
     }
   ]
 }

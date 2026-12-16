@@ -1,0 +1,8 @@
+{
+ "version":1,"job":"00000000-0000-4000-8000-000000000000",
+ "digest":"0000000000000000000000000000000000000000000000000000000000000000",
+ "brief":1,"source":"00000000-0000-4000-8000-000000000001","claim":"CLM-001",
+ "generator":"Synthetic fixture","completed":"2026-12-15T17:00:00Z",
+ "reason":"Use a visible turn marker for initiative.",
+ "proposals":[{"format":"Helpful reply","text":"Put a card for each group on the table. Turn the card sideways after the group acts.","assets":"Text only","by":"2026-12-16","link":false}]
+}
