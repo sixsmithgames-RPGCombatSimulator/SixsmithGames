@@ -1,6 +1,15 @@
 "use server";
-import { saveGrowth, copyCurrent } from "./store";
+import { saveGrowth, copyCurrent, initializeGrowth } from "./store";
 import { revalidatePath } from "next/cache";
+
+import { redirect } from "next/navigation";
+
+/** The owner can install only the fixed schema. No SQL or database parameters are accepted. */
+export async function installGrowth() {
+  const ok = await initializeGrowth();
+  revalidatePath("/marketing");
+  redirect(ok ? "/marketing" : "/marketing?setup=failed");
+}
 
 /** Return only a currently approved version for this exact owner request. */
 export async function copyGrowth(

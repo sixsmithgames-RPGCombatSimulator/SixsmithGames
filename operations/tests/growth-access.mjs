@@ -40,7 +40,7 @@ new Function("module", "exports", "require", out.outputFiles[0].text)(
   mod.exports,
   createRequire(import.meta.url),
 );
-const { readGrowth, saveGrowth, copyCurrent } = mod.exports;
+const { readGrowth, saveGrowth, copyCurrent, initializeGrowth } = mod.exports;
 Object.assign(process.env, {
   OPERATIONS_RUNTIME_MODE: "connected",
   OPERATIONS_ALLOWED_EMAIL: "owner@example.invalid",
@@ -52,6 +52,7 @@ Object.assign(process.env, {
 });
 globalThis.reads = 0;
 for (const operation of [
+  () => initializeGrowth(),
   () => readGrowth(),
   () => saveGrowth(0, "{}"),
   () => copyCurrent(0, "x", "y"),
@@ -70,15 +71,18 @@ globalThis.subject = {
 };
 assert.match(await saveGrowth(0, "x".repeat(16385)), /16 KiB/);
 process.env.GROWTH_PILOT = "off";
+assert.equal(await initializeGrowth(), false);
 assert.equal(await readGrowth(), null);
 assert.equal(await saveGrowth(0, "{}"), "Read only");
 process.env.OPERATIONS_RUNTIME_MODE = "preview";
 process.env.GROWTH_PILOT = "enabled";
 assert.equal(await saveGrowth(0, "{}"), "Read only");
 assert.equal(await copyCurrent(0, "x", "y"), null);
+assert.equal(await initializeGrowth(), false);
 assert.equal((await readGrowth()).preview, true);
 assert.equal(globalThis.reads, 0);
 process.env.OPERATIONS_RUNTIME_MODE = "connected";
+delete process.env.GROWTH_PILOT;
 assert.equal(await readGrowth(), null);
 assert.equal(globalThis.reads, 1);
 console.log(

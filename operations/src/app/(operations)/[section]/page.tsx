@@ -15,11 +15,14 @@ import { PageHeading, StatusBadge } from "@/components/operations/ui";
 import { LiveSectionWorkspace } from "@/components/operations/live-workspaces";
 import { requireAuthorizedOperationsUser } from "@/lib/auth/authorized-user";
 import { getLiveOperationsSnapshot } from "@/lib/operations/live-snapshot";
-import { readGrowth } from "@/lib/growth/store";
+import {growthEnabled} from "@/lib/growth/release";
+import {installGrowth} from "@/lib/growth/actions";
+import { readGrowth, installation } from "@/lib/growth/store";
 import { Growth } from "@/components/operations/growth";
 
 interface SectionPageProps {
   params: Promise<{ section: string }>;
+  searchParams: Promise<{ setup?: string }>;
 }
 
 const WORKSPACE_SECTIONS = {
@@ -89,7 +92,7 @@ export const metadata: Metadata = {
  * Returns: A connector checklist, or not-found for unknown segments.
  * Side effects: Enforces owner authorization and can terminate with notFound.
  */
-export default async function SectionPage({ params }: SectionPageProps) {
+export default async function SectionPage({ params, searchParams }: SectionPageProps) {
   const { section } = await params;
   const configuration =
     WORKSPACE_SECTIONS[section as keyof typeof WORKSPACE_SECTIONS];
@@ -101,7 +104,15 @@ export default async function SectionPage({ params }: SectionPageProps) {
   const user = await requireAuthorizedOperationsUser();
   const Icon = configuration.icon;
 
-  if (section === "marketing" && (user.isPreview || process.env.GROWTH_PILOT === "enabled")) {
+  if (section === "marketing" && (user.isPreview || growthEnabled())) {
+    const setup=user.isPreview?"ready":await installation();
+    if(setup==="initial")return <section className="panel setup-workspace">
+      <div><h1>Marketing</h1><h2>Set up Growth</h2>
+      <p>Create the private Growth board in the existing Operations database. No customer records change. No content will be sent.</p>
+      {(await searchParams).setup==="failed" && <p role="alert">Setup failed. Check the database role and migration before retrying.</p>}
+      <form action={installGrowth}><button className="button button-primary" type="submit">Initialize Growth board</button></form>
+      </div></section>;
+    if(setup!=="ready")return <section className="panel" role="alert"><h1>Marketing</h1><p>Growth requires the Operations campaign and approval tables. Verify access and existing migrations.</p></section>;
     const report = await readGrowth();
     return report ? <Growth report={report} /> : <section className="panel" role="alert"><h1>Marketing</h1><p>Growth storage unavailable. Check the pilot migration and database before editing.</p></section>;
   }

@@ -1,4 +1,6 @@
 import "server-only";
+import { growthEnabled } from "./release";
+import { checkGrowth, setupGrowth } from "./setup";
 import { eq } from "drizzle-orm";
 import { getDatabase } from "@/db/client";
 import { GROWTH_BOARD } from "@/db/growth";
@@ -28,6 +30,38 @@ export type Report = {
   checked: string;
   coverage: boolean;
 };
+
+/** Read only the installation state under the existing owner session. */
+export async function installation() {
+  const owner = await requireAuthorizedOperationsUser();
+  if (owner.isPreview || !growthEnabled()) return "disabled";
+  try {
+    const status = (
+      await getDatabase().execute<{ installed: boolean; ready: boolean }>(
+        checkGrowth,
+      )
+    ).rows[0];
+    return !status?.ready
+      ? "unavailable"
+      : status.installed
+        ? "ready"
+        : "initial";
+  } catch {
+    return "unavailable";
+  }
+}
+
+/** Run only the reviewed, additive DDL on an explicit owner POST. */
+export async function initializeGrowth() {
+  if ((await installation()) !== "initial") return false;
+  try {
+    await getDatabase().execute(setupGrowth);
+    await current();
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /** Preview is isolated. Connected reports use only stored aggregates and never trigger sync. */
 export async function readGrowth(): Promise<Report | null> {
@@ -73,7 +107,7 @@ export async function readGrowth(): Promise<Report | null> {
       coverage: false,
     };
   }
-  if (process.env.GROWTH_PILOT !== "enabled") return null;
+  if (!growthEnabled()) return null;
   try {
     const board = await current(),
       f = await readFinanceMetrics();
@@ -151,7 +185,7 @@ export async function copyCurrent(
   version: string,
 ) {
   const owner = await requireAuthorizedOperationsUser();
-  if (owner.isPreview || process.env.GROWTH_PILOT !== "enabled") return null;
+  if (owner.isPreview || !growthEnabled()) return null;
   const board = await current();
   const item = board.items.find((o) => o.id === id);
   if (!item || revision !== board.revision) return null;
@@ -162,8 +196,7 @@ export async function copyCurrent(
 /** Authorize before decoding any import. Optimistic concurrency also protects simultaneous tabs. */
 export async function saveGrowth(revision: number, raw: string) {
   const owner = await requireAuthorizedOperationsUser();
-  if (owner.isPreview || process.env.GROWTH_PILOT !== "enabled")
-    return "Read only";
+  if (owner.isPreview || !growthEnabled()) return "Read only";
   if (typeof raw !== "string" || new TextEncoder().encode(raw).length > 16384)
     return "Limit input to 16 KiB.";
   try {

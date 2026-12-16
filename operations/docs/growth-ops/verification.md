@@ -1,5 +1,7 @@
 # Owner review · 15 December 2026
 
+This document records the Dec 15 local checks before the Dec 16 release. For the current feature switch and initialization procedure see README.md.
+
 Local candidate on codex/growth-engine from 6bb45a1. No deployment, remote write, live migration or provider integration. See [the operating guide](README.md) for workflow, resource limits, release and rollback.
 
 ## Reproduction and findings

@@ -2,6 +2,7 @@ import { strict as assert } from "node:assert";
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
+import { setupGrowth, checkGrowth } from "../src/lib/growth/setup";
 import { PgDialect } from "drizzle-orm/pg-core";
 import { empty, transition, approved } from "../src/lib/growth/model";
 import { commitQuery, trafficQuery } from "../src/lib/growth/queries";
@@ -12,7 +13,7 @@ const { PGlite } = createRequire(resolve(process.argv[2], "test.cjs"))(
 );
 const db = new PGlite();
 for (const file of readdirSync("drizzle")
-  .filter((x) => x.endsWith(".sql"))
+  .filter((x) => x.endsWith(".sql") && !x.startsWith("0003"))
   .sort())
   await db.exec(readFileSync("drizzle/" + file, "utf8"));
 const dialect = new PgDialect();
@@ -20,6 +21,16 @@ const exec = async (q: ReturnType<typeof commitQuery>) => {
   const { sql, params } = dialect.sqlToQuery(q);
   return (await db.query(sql, params)).rows;
 };
+assert.deepEqual((await exec(checkGrowth))[0], {
+  installed: false,
+  ready: true,
+});
+await exec(setupGrowth);
+assert.deepEqual((await exec(checkGrowth))[0], {
+  installed: true,
+  ready: true,
+});
+await db.exec(readFileSync("drizzle/0003_growth_pilot.sql", "utf8"));
 const now = new Date("2026-12-15T12:00:00Z");
 let board = empty();
 async function apply(input: unknown) {
