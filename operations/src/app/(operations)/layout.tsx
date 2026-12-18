@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { RememberSignInResult } from "@/components/auth/remember-sign-in";
 import { AppShell } from "@/components/operations/app-shell";
 import { requireAuthorizedOperationsUser } from "@/lib/auth/authorized-user";
 
@@ -21,6 +22,7 @@ export default async function OperationsLayout({
       email={user.email}
       isPreview={user.isPreview}
     >
+      {!user.isPreview && <RememberSignInResult />}
       {children}
     </AppShell>
   );

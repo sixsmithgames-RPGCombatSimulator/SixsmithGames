@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { SignIn } from "@clerk/nextjs";
+import { RememberSignInChoice } from "@/components/auth/remember-sign-in";
 import { redirect } from "next/navigation";
 import { getOperationsRuntimeConfig } from "@/lib/runtime-config";
 
@@ -30,13 +31,16 @@ export default function SignInPage() {
         <p>Customers, subscriptions, campaigns, products, approvals, and finances in one secure operating view.</p>
       </section>
       <section className="auth-form-panel">
-        <SignIn
-          fallbackRedirectUrl="/dashboard"
-          forceRedirectUrl="/dashboard"
-          path="/sign-in"
-          routing="path"
-          signUpUrl={undefined}
-        />
+        <div>
+          <RememberSignInChoice />
+          <SignIn
+            fallbackRedirectUrl="/dashboard"
+            forceRedirectUrl="/dashboard"
+            path="/sign-in"
+            routing="path"
+            signUpUrl={undefined}
+          />
+        </div>
       </section>
     </main>
   );
