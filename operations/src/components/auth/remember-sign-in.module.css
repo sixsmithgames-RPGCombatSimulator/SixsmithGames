@@ -1,16 +1,21 @@
+.panel {
+  width: min(100%, 26rem);
+  padding: 1.25rem;
+  border: 1px solid #dfe5ee;
+  border-radius: 0.875rem;
+  background: #fff;
+  color: #1d2939;
+}
+
+.panel p { margin: 0 0 1rem; }
+
 .choice {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  width: 100%;
-  margin-block-end: 0.75rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid #dfe5ee;
-  border-radius: 0.75rem;
-  background: #fff;
-  color: #1d2939;
+  margin-bottom: 1rem;
   cursor: pointer;
-  font-size: 0.875rem;
+  font-size: 0.9375rem;
   line-height: 1.4;
 }
 
@@ -22,24 +27,28 @@
   accent-color: #175cd3;
 }
 
-.choice input:focus-visible {
-  outline: 2px solid #175cd3;
-  outline-offset: 3px;
-}
-
 .choice small {
   display: block;
-  margin-top: 0.2rem;
+  margin-top: 0.25rem;
   color: #475467;
   font-size: 0.8125rem;
 }
 
-.result:not(:empty) {
-  margin-bottom: 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid #b2ccff;
-  border-radius: 0.75rem;
-  background: #eff4ff;
-  color: #1849a9;
-  font-size: 0.875rem;
+.button {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #175cd3;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.button:hover { background: #1849a9; }
+
+.button:focus-visible, .choice input:focus-visible {
+  outline: 2px solid #175cd3;
+  outline-offset: 3px;
 }

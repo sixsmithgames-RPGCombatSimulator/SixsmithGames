@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import { SignIn } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
+import { hasBrowserSession, readSignInIntent } from "@/lib/browser-session";
 import { RememberSignInChoice } from "@/components/auth/remember-sign-in";
+import { RestartSignIn } from "@/components/auth/restart-sign-in";
 import { redirect } from "next/navigation";
 import { getOperationsRuntimeConfig } from "@/lib/runtime-config";
 
@@ -15,12 +18,17 @@ export const metadata: Metadata = {
  * Returns: The branded Clerk sign-in page in connected mode.
  * Side effects: Redirects local preview requests directly to the dashboard.
  */
-export default function SignInPage() {
+export default async function SignInPage() {
   const config = getOperationsRuntimeConfig();
 
   if (config.mode === "preview") {
     redirect("/dashboard");
   }
+
+  const { sessionId } = await auth();
+  if (sessionId && (await hasBrowserSession(sessionId))) redirect("/dashboard");
+  const intent = await readSignInIntent();
+  if (sessionId && intent) redirect("/api/session/complete");
 
   return (
     <main className="auth-page">
@@ -32,14 +40,19 @@ export default function SignInPage() {
       </section>
       <section className="auth-form-panel">
         <div>
-          <RememberSignInChoice />
-          <SignIn
-            fallbackRedirectUrl="/dashboard"
-            forceRedirectUrl="/dashboard"
-            path="/sign-in"
-            routing="path"
-            signUpUrl={undefined}
-          />
+          {sessionId ? (
+            <RestartSignIn sessionId={sessionId} />
+          ) : !intent ? (
+            <RememberSignInChoice />
+          ) : (
+            <SignIn
+              fallbackRedirectUrl="/api/session/complete"
+              forceRedirectUrl="/api/session/complete"
+              path="/sign-in"
+              routing="path"
+              signUpUrl={undefined}
+            />
+          )}
         </div>
       </section>
     </main>

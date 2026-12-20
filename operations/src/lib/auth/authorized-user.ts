@@ -2,6 +2,7 @@ import "server-only";
 
 import { auth, currentUser } from "@clerk/nextjs/server";
 import { cache } from "react";
+import { hasBrowserSession } from "@/lib/browser-session";
 import { redirect } from "next/navigation";
 import { getOperationsRuntimeConfig } from "@/lib/runtime-config";
 
@@ -19,7 +20,7 @@ export interface AuthorizedOperationsUser {
  * Returns: The minimum user identity needed by the UI and audit layer.
  * Side effects: Redirects signed-out or non-allowlisted requests before data can be returned.
  */
-export const requireAuthorizedOperationsUser = cache(
+export const requireClerkOperationsUser = cache(
   async (): Promise<AuthorizedOperationsUser> => {
     const config = getOperationsRuntimeConfig();
 
@@ -60,3 +61,13 @@ export const requireAuthorizedOperationsUser = cache(
     };
   },
 );
+
+/** Requires the browser cookie in addition to the existing Clerk authorization. */
+export const requireAuthorizedOperationsUser = cache(async () => {
+  const viewer = await requireClerkOperationsUser();
+  if (viewer.isPreview) return viewer;
+
+  const { sessionId } = await auth();
+  if (!sessionId || !(await hasBrowserSession(sessionId))) redirect("/sign-in");
+  return viewer;
+});
