@@ -1,0 +1,54 @@
+.panel {
+  width: min(100%, 26rem);
+  padding: 1.25rem;
+  border: 1px solid #dfe5ee;
+  border-radius: 0.875rem;
+  background: #fff;
+  color: #1d2939;
+}
+
+.panel p { margin: 0 0 1rem; }
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+}
+
+.choice input {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  margin: 0.13rem 0 0;
+  accent-color: #175cd3;
+}
+
+.choice small {
+  display: block;
+  margin-top: 0.25rem;
+  color: #475467;
+  font-size: 0.8125rem;
+}
+
+.button {
+  width: 100%;
+  padding: 0.7rem 1rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: #175cd3;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+}
+
+.button:hover { background: #1849a9; }
+
+.button:focus-visible, .choice input:focus-visible {
+  outline: 2px solid #175cd3;
+  outline-offset: 3px;
+}
